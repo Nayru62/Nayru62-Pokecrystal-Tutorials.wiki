@@ -37,7 +37,8 @@ TypeDarkIconGFX::
 INCBIN "gfx/stats/types_dark.2bpp"
 ```
 - Create **gfx\types_cats_status_pals.asm**:
- NOTE: Remove the Palette for FAIRY if you're not using Fairy Type.
+
+NOTE: Remove the Palette for FAIRY if you're not using Fairy Type.
 ```
 +StatusIconPals:
 ; OK
