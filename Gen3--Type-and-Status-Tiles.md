@@ -15,3 +15,24 @@ Small edits will need to be made for using Physical/Special Split, or using the 
 - [gfx\battle\categories.png](https://github.com/Nayru62/Nayru62-Pokecrystal-Tutorials/assets/110363717/f65ce911-ad0f-4f9f-887f-fda26983c82a)
 - [gfx\battle\status.png](https://github.com/Nayru62/Nayru62-Pokecrystal-Tutorials/assets/110363717/be3a54dd-84b2-40e2-a33c-39741ff36fed)
 - [gfx\battle\status-enemy.png](https://github.com/Nayru62/Nayru62-Pokecrystal-Tutorials/assets/110363717/4eae2b97-a689-43dd-9354-9f51587a8d66)
+
+- Create gfx\rangi_gfx.asm:
+```
+TypeIconGFX::
+INCBIN "gfx/battle/types.1bpp"
+
+CategoryIconGFX::
+INCBIN "gfx/battle/categories.2bpp"
+
+StatusIconGFX:
+INCBIN "gfx/battle/status.2bpp"
+
+EnemyStatusIconGFX:
+INCBIN "gfx/battle/status-enemy.2bpp"
+
+TypeLightIconGFX::
+INCBIN "gfx/stats/types_light.2bpp"
+
+TypeDarkIconGFX::
+INCBIN "gfx/stats/types_dark.2bpp"
+```
