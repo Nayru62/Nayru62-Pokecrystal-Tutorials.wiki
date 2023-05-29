@@ -157,7 +157,7 @@ TypeIconPals:
 This is what we are using ```gfx\rangi_gfx.asm``` for, we need to edit ```main.asm``` so everything is loaded when we compile. I loaded in a Bank with enough space to load all of them in the same bank, GFX files can be bulky.
 
 - Edit ```main.asm```:
-```
+```diff
 SECTION "Print Party", ROMX
 
 INCLUDE "engine/printer/print_party.asm"
@@ -169,7 +169,7 @@ INCLUDE "engine/printer/print_party.asm"
 - Edit ```home\copy```:
 
 (This function we are adding is from Polished Crystal, it just works and is used a lot.)
-```
+```diff
 	pop af
 	rst Bankswitch
 	ret
@@ -184,7 +184,7 @@ FarCopyWRAM::
 - Edit ```data\predef_pointers.asm```:
 
 This allows us to be able to use certain locally defined functions elsewhere (FIX!!!!! with/without using FarCall? find out) and adds usability and convenience when we do not want to use extra WRAM to pass variables????
-```
+```diff
 	add_predef TradeAnimation
 	add_predef CopyMonToTempMon
 	add_predef ListMoves
@@ -380,7 +380,7 @@ InitPartyMenuStatusPals:
 	ld b, 0
 	add hl, bc
 	add hl, bc
-	ld de, wBGPals1 palette 6 + 2
+ 	ld de, wBGPals1 palette 6 + 2
 	ld bc, 2
 	call FarCopyColorWRAM
 
@@ -419,7 +419,7 @@ SetFirstOBJPalette::
 ```
 
 - Edit function ```LoadStatsScreenPals``` in ```engine\gfx\color.asm```:
-```
+```diff
 	ld a, [hli]
 	ld [wBGPals1 palette 0], a
 	ld [wBGPals1 palette 2], a
@@ -436,7 +436,7 @@ SetFirstOBJPalette::
 ```
 
 - Finally, edit ```engine\gfx\color.asm``` and Load our new palettes we defined in ```gfx/types_cats_status_pals.asm```:
-```
+```diff
 INCLUDE "data/maps/environment_colors.asm"
 
 + INCLUDE "gfx/types_cats_status_pals.asm"
@@ -444,3 +444,272 @@ INCLUDE "data/maps/environment_colors.asm"
 PartyMenuBGMobilePalette:
 INCLUDE "gfx/stats/party_menu_bg_mobile.pal"
 ```
+
+Now, we are ready to edit individual engine files and start seeing some changes!
+
+## 5. Pokedex
+
+- Edit function ```NewPokedexEntry``` in ```engine\pokedex\new_pokedex_entry.asm```:
+
+This removes a flashing effect after we leave the Pokedex splash screen that comes up after we catch a new species for the first time. That flash highlights our Type tiles in a very ugly way, since the flash effect overrides our palettes it looks very unnatural. This edit changes the flash to simply fade to black. A small but important change.
+```diff
+	pop af
+	ld [wPokedexStatus], a
+	call MaxVolume
+-	call RotateThreePalettesRight
++	farcall Pokedex_BlackOutBG
+	ldh a, [hSCX]
+	add -POKEDEX_SCX
+	ldh [hSCX], a
+```
+
+- Edit ```Pokedex_InitDexEntryScreen``` in ```engine\pokedex\pokedex.asm```:
+
+We're simply moving when the CGB Layout is applied, honestly not sure if this is even necessary, PLZ DOUBLE CHECK BEFORE PUBLISH!!!!
+
+This function prepares the GFX for when we go from the main scrolling list of Pokemon in the Pokedex, to actually viewing the specific species Entry in the Pokedex, where you see its information, can select to view Area of where to find it, and can see its height, weight, and info blurb if you've caught this species.
+
+```diff
+	xor a
+	ldh [hBGMapMode], a
+	call ClearSprites
++	call Pokedex_GetSelectedMon
++	ld [wCurPartySpecies], a
++	ld a, SCGB_POKEDEX
++	call Pokedex_GetSGBLayout
+
+	call Pokedex_LoadCurrentFootprint
+	call Pokedex_DrawDexEntryScreenBG
+	call Pokedex_InitArrowCursor
+...
+	call WaitBGMap
+	ld a, $a7
+	ldh [hWX], a
+-	call Pokedex_GetSelectedMon
+-	ld [wCurPartySpecies], a
+-	ld a, SCGB_POKEDEX
+-	call Pokedex_GetSGBLayout
+
+	ld a, [wCurPartySpecies]
+	call PlayMonCry
+	call Pokedex_IncrementDexPointer
+```
+We are editing what is actually shown on the Pokemon Entry page next!
+
+- Edit ```enginge\pokedex\pokedex_2.asm``` by adding our new function ```Dex_PrintMonTypeTiles```:
+
+I added it at the end of the file.
+
+```
+Dex_PrintMonTypeTiles:
+	ld a, [wTempSpecies] 
+        ; when we select the Pokemon's Dex Entry from the main scroll menu, the species num is in wTempSpecies
+        ; but some functions like GetBaseData uses wCurSpecies instead of wTempSpecies
+	ld [wCurSpecies], a	
+	call GetBaseData
+	ld a, [wBaseType1]
+; Skip Bird Type, if needed
+	cp BIRD
+	jr c, .type1_adjust_done
+	cp UNUSED_TYPES
+	dec a
+	jr c, .type1_adjust_done
+	sub UNUSED_TYPES
+.type1_adjust_done
+; this number in 'a' now corresponds to the new GFX tiles and Palettes we've added, as an index;
+; 0 is Normal, 1 is Fighting, 2 is Flying, etc
+; we know the size of each Type (made of a group of 4 tiles)
+; so we use some math to determine the address of only the 4 tiles we need to load
+; load the tiles into Tile $70, since we are loading 4 tiles at once they will also use $71, $72, and $73
+	ld hl, TypeLightIconGFX
+	ld bc, 4 * LEN_2BPP_TILE
+	call AddNTimes
+	ld d, h
+	ld e, l
+	ld hl, vTiles2 tile $70
+	lb bc, BANK(TypeLightIconGFX), 4 ; 4 tiles wide
+        ; TypeLightIconGFX is defined in gfx\rangi_gfx.asm
+        ; hl is the DESTINATION ADDRESS, Tile in VRAM
+        ; de is the SOURCE ADDRESS, from the 2bpp file
+	call Request2bpp ; Loads the 4 tiles (in the .2bpp file, made from the .png file) into VRAM
+; 2nd Type
+	ld a, [wBaseType2]
+; Skip Bird
+	cp BIRD
+	jr c, .type2_adjust_done
+	cp UNUSED_TYPES
+	dec a
+	jr c, .type2_adjust_done
+	sub UNUSED_TYPES
+.type2_adjust_done
+; load type 2 tiles
+	ld hl, TypeDarkIconGFX
+	ld bc, 4 * LEN_2BPP_TILE
+	call AddNTimes
+	ld d, h
+	ld e, l
+	ld hl, vTiles2 tile $74 ; Will also be using Tiles $75, $76, and $77 since the Type is 4 tiles wide
+	lb bc, BANK(TypeDarkIconGFX), 4 ; 4 tiles wide
+        ; TypeDarkIconGFX is defined in gfx\rangi_gfx.asm
+        ; hl is the DESTINATION ADDRESS, Tile in VRAM
+        ; de is the SOURCE ADDRESS, from the 2bpp file
+	call Request2bpp ; Loads the 4 tiles (in the .2bpp file, made from the .png file) into VRAM
+
+	hlcoord 9, 1 ; this is the Square we will instert the first Type Tile
+	ld [hl], $70
+	inc hl ; hl is now pointing to hlcoord 10, 1 (appears A, 1 in hex)
+	ld [hl], $71
+	inc hl ; hl is now pointing to hlcoord 11, 1 (appears B, 1 in hex)
+	ld [hl], $72
+	inc hl ; hl is now pointing to hlcoord 12, 1 (appears C, 1 in hex)
+	ld [hl], $73
+	inc hl ; hl is now pointing to hlcoord 13, 1 (appears D, 1 in hex)
+
+        ; checking if the pokemon species only has one type
+        ; if so, we are done and can leave
+	ld a, [wBaseType1]
+	ld b, a
+	ld a, [wBaseType2]
+	cp b
+	ret z
+
+	ld [hl], $74 ; First Tile of Type2
+	inc hl ; hl is now pointing to hlcoord 14, 1 (appears E, 1 in hex)
+	ld [hl], $75
+	inc hl ; hl is now pointing to hlcoord 15, 1 (appears F, 1 in hex)
+	ld [hl], $76
+	inc hl ; hl is now pointing to hlcoord 16, 1 (appears 10, 1 in hex)
+	ld [hl], $77
+	ret
+```
+
+Not so bad to follow how GFX loading works, right?
+
+- Edit function ```DisplayDexEntry``` in ```engine\pokedex\pokedex_2.asm" to call ```Dex_PrintMonTypeTiles```:
+```diff
+DisplayDexEntry:
++	call Dex_PrintMonTypeTiles
+	call GetPokemonName
+	hlcoord 9, 3
+	call PlaceString ; mon species
+```
+
+Now, we need to make sure the right colors are used on our newly loaded and placed Type Tiles. By the time ```DisplayDexEntry``` is called, we have already loaded the palettes we need via applying the Pokedex CGB Layout.
+
+- Change the Pokedex CGB Layout, by editing function ```_CGB_Pokedex``` in ```engine\gfx\cgb_layouts.asm```:
+```diff
+.is_pokemon
+	call GetMonPalettePointer
+	call LoadPalette_White_Col1_Col2_Black ; mon palette
++; black background
++	ld de, wBGPals1 palette 7	
++	call LoadSingleBlackPal
++; mon type 1	
++	ld a, [wTempSpecies]
++	ld [wCurSpecies], a	
++	call GetBaseData
++	ld a, [wBaseType1]
++; Skip Bird
++	cp BIRD
++	jr c, .type1_adjust_done
++	cp UNUSED_TYPES
++	dec a
++	jr c, .type1_adjust_done
++	sub UNUSED_TYPES
++.type1_adjust_done
++; load the 1st type pal 
++	ld c, a
++	ld de, wBGPals1 palette 7 + 2
++	farcall LoadMonBaseTypePal	
++; mon type 2
++	ld a, [wBaseType2]
++; Skip Bird
++	cp BIRD
++	jr c, .type2_adjust_done
++	cp UNUSED_TYPES
++	dec a
++	jr c, .type2_adjust_done
++	sub UNUSED_TYPES
++.type2_adjust_done
++; load the 2nd type pal 
++	ld c, a
++	ld de, wBGPals1 palette 7 + 4
++	farcall LoadMonBaseTypePal
+
+.got_palette
+	call WipeAttrmap
+	hlcoord 1, 1, wAttrmap
+	lb bc, 7, 7
+	ld a, $1 ; green question mark palette
+	call FillBoxCGB
++
++; mon base types
++	hlcoord 9, 1, wAttrmap
++	lb bc, 1, 8
++	ld a, $7 ; mon base type pals
++	call FillBoxCGB
++
+	call InitPartyMenuOBPals
+	ld hl, PokedexCursorPalette
+	ld de, wOBPals1 palette 7 ; green cursor palette
+```
+
+- Here is the detailed breakdown of what we just did:
+
+I'm sure you noticed we are doing the same exact thing to fix the Type number so that it's a proper index that we can use to get our Palette for the Type, again, Normal is 0, Fighting is 1, Flying is 2, etc.
+
+We are using Palette 7 for our Type Tiles, as it is unused in the Vanilla pokedex.
+
+The first color loaded into a Palette is the background color, denoted by White in the .png files. The pokedex has a black background color scheme, so that's why we load Black into the first Palette slot of Palette 7 via 
+```
+; black background
+	ld de, wBGPals1 palette 7	
+	call LoadSingleBlackPal
+```
+
+Each Palette slot is 2 bytes, for a total of 8 bytes per Palette. So, to Load the Light Grey designated color into Palette 7 (after we calculated our Type1 index) we added 2 bytes onto the Palette 7 pointer. The type index is in 'a', but a Farcall will clobber 'a' because it uses 'a' to specify the Bank the Farcall destination is in, so we move the Type Index  into 'c' where ```LoadMonBaseTypePal``` expects it to be. 
+
+```
+; load the 1st type pal 
+	ld c, a
+	ld de, wBGPals1 palette 7 + 2
+	farcall LoadMonBaseTypePal
+```
+
+We do the same once we calculate the index for Type2, but now we must add 4 bytes onto the Palette 7 pointer to load into the Dark Grey slot (slot 3):
+
+NOTE: proper ettiquette demands not using naked numbers not even 7 for Palette 7, really need to make defined and descriptive CONSTANTS instead, FIX BEFORE PUBLISHING
+
+```
+; load the 2nd type pal 
+	ld c, a
+	ld de, wBGPals1 palette 7 + 4
+	farcall LoadMonBaseTypePal
+```
+
+Finally, we edit the Screen's Attribute Map (wAttrmap) to tell it that our specified area of 1x8 Tiles starting @ hlcoord 9,1 will be using Palette 7.
+
+```
+; mon base types
+	hlcoord 9, 1, wAttrmap ; DO NOT FORGET TO SPECIFY 'wAttrmap' HERE
+	lb bc, 1, 8 ; area = HEIGHT in 'b', WIDTH in 'c'
+	ld a, 7 ; Palette 7
+	call FillBoxCGB ; fills in a rectangle/box, there are other options to edit wAttrmap we will use later on
+```
+
+After this point, at the end of the ```_CGB_Pokedex``` and EVERY CGB LAYOUT, we MUST do the following to actually apply the Palette configurations and the wAttrmap designations. This is a vanailla function so it's already done for us. But later on, when we are making entirely new CGB Layouts, we cannot forget to end them with this:
+
+```
+        ...
+	call ApplyAttrmap
+	call ApplyPals
+	ld a, TRUE
+	ldh [hCGBPalUpdate], a
+	ret
+```
+
+## 6. Stats Screen
+
+## 7. Mon Menu / Party Menu
+
+## 8. Battle
