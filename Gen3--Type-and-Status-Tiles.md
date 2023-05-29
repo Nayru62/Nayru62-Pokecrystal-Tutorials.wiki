@@ -25,7 +25,11 @@ When we load the GFX files, we must load the tiles into VRAM, represented visual
 
 After the Tile is loaded into VRAM, we decide where it goes on the screen, and when. This is usually done in ```\engine\``` code via .asm files. These files are also where we apply or change the CGB Layout when we transition between screens or menus.
 
-The Screen is broken down into a Grid, and each square has its own (Hardware? or VRAM?) Map Address, but it's much easier for us to refer to an individual space on the screen by specifying Grid coordinates (X,Y). We often use the function ```hlcoord X, Y``` to convert the X,Y coordinates to the Map Address, and by loading a Tile Value into the Map Address, we put that tile on the screen exactly where we want it. The Colors are determined by the CGB Layout, which also essentially uses Grid coordinates to select areas of the Screen to apply a designated Palette to. For each square on the Screen, the Square has Attributes in addition to the Map Address, and the Tile Value. The Attributes is where the Palette chosen is stored in Memory, and this Attribute Table is stored in WRAM. 
+The Screen is broken down into a Grid, and each square has its own (Hardware? or VRAM?) Map Address, but it's much easier for us to refer to an individual space on the screen by specifying Grid coordinates (X,Y). We often use the function ```hlcoord X, Y``` to convert the X,Y coordinates to the Map Address, and by loading a Tile Value into the Map Address, we put that tile on the screen exactly where we want it.
+
+The Screen is actually much larger than we are normally able to see, that's why there is so much empty/placeholder spaces in the first image below. We generally don't need to worry about this unused space, but it's important to remember it's there when calculating the Map Addresses.
+
+The Colors are determined by the CGB Layout, which also essentially uses Grid coordinates to select areas of the Screen to apply a designated Palette to. For each square on the Screen, the Square has Attributes in addition to the Map Address, and the Tile Value. The Attributes is where the Palette chosen is stored in Memory, and this Attribute Table is stored in WRAM. 
 
 ## Advanced Information
 
