@@ -12,9 +12,9 @@ Small edits will need to be made for using Physical/Special Split, or using the 
 
 You'll see where I describe some gfx tiles as "light" or "dark".
 
-Normal Text tiles use 2 colors, White and Black. Their file type is translated from .png to .1bpp because the color coding only takes 1 byte. (Double check this explanation plz ffs)
+Normal Text tiles use 2 colors, White and Black. Their file type is translated from .png to .1bpp because the color coding only takes 1 Bit, Per Pixel (1BPP). 0 is white, 1 is black, etc. 1 bit of color.
 
-Other Graphics tiles, can have 4 colors, and therefore are translated from .png to .2bpp since we need two bytes to encode the extra two colors. Two colors are always White and Black, the other two are denoted by two shades of gray, the "Light" shade and "Dark" shade. Each shade corresponds to a color defined in .pal (color palette files) or .asm files where we define color palettes. You can use any color for either shade of gray, the light/dark shade itself doesn't affect the actual color you choose, it's just a way to differentiate 4 different colors via White, Black, LightGray, DarkGray.
+Other Graphics tiles, can have 4 colors, and therefore are translated from .png to .2bpp (2 Bits Per Pixel, 0 is white, 1 is Light Grey, 2 is Dark Grey, 3 is Black = 2 bits of Color) Two of colors are always White and Black, the other two are denoted by two shades of gray, the "Light" shade and "Dark" shade. Each shade corresponds to a color defined in .pal (color palette files) or .asm files where we define color palettes. You can use any color for either shade of gray, the light/dark shade itself doesn't affect the actual color you choose, it's just a way to differentiate 4 different colors via White, Black, LightGray, DarkGray.
 
 So why do we have a few .pngs of the Types and Stauses that are using Black where we will have a color?
 Because we can change the default color palettes to use other colors instead of White or Black. But this will affect everything on the screen unless we properly denote the areas of the screen where we want to affect the color palettes.
@@ -56,7 +56,7 @@ These are advanced concepts, but you should be aware, as we do eventually touch 
 - [gfx\battle\status.png](https://github.com/Nayru62/Nayru62-Pokecrystal-Tutorials/assets/110363717/be3a54dd-84b2-40e2-a33c-39741ff36fed)
 - [gfx\battle\status-enemy.png](https://github.com/Nayru62/Nayru62-Pokecrystal-Tutorials/assets/110363717/4eae2b97-a689-43dd-9354-9f51587a8d66)
 
-- Create **gfx\rangi_gfx.asm**:
+- Create ```**gfx\rangi_gfx.asm**```:
 ```
 TypeIconGFX::
 INCBIN "gfx/battle/types.1bpp"
@@ -150,3 +150,200 @@ TypeIconPals:
 	RGB 13, 19, 19
 ```
 
+## 2. Load Custom Tiles
+
+This is what we are using ```gfx\rangi_gfx.asm``` for, we need to edit ```main.asm``` so everything is loaded when we compile. I loaded in a Bank with enough space to load all of them in the same bank, GFX files can be bulky.
+
+- Edit ```main.asm```:
+```
+SECTION "Print Party", ROMX
+
+INCLUDE "engine/printer/print_party.asm"
++INCLUDE "gfx/rangi_gfx.asm"
+```
+
+## 3. Set-Up Utility Fuctions
+
+- Edit ```home\copy```:
+(This function we are adding is from Polished Crystal, it just works and is used a lot.)
+```
+	pop af
+	rst Bankswitch
+	ret
+	
++FarCopyColorWRAM::
++	ld a, BANK("GBC Video")
+FarCopyWRAM::
+	ldh [hTempBank], a
+	ldh a, [rSVBK]
+```
+
+- Edit ```data\predef_pointers.asm```:
+This allows us to be able to use certain locally defined functions elsewhere (FIX!!!!! with/without using FarCall? find out) and adds usability and convenience when we do not want to use extra WRAM to pass variables????
+```
+	add_predef TradeAnimation
+	add_predef CopyMonToTempMon
+	add_predef ListMoves
+-	add_predef PlaceNonFaintStatus
+	add_predef Unused_PlaceEnemyHPLevel
+	add_predef ListMovePP
+	add_predef GetGender
+...
+	add_predef ConvertMon_1to2
+	add_predef NewPokedexEntry
+	add_predef Unused_AnimateMon_Slow_Normal
+-	add_predef PlaceStatusString
+	add_predef LoadMonAnimation
+	add_predef AnimateFrontpic
+	add_predef Unused_HOF_AnimateAlignedFrontpic
+	add_predef HOF_AnimateFrontpic
++	add_predef GetStatusConditionIndex
++	add_predef Player_PlaceNonFaintStatus
++	add_predef Enemy_PlaceNonFaintStatus
+	dbw -1, DummyEndPredef ; pointless
+```
+
+
+## 4. Edit ```engine\gfx\color.asm```:
+
+**WARNING:** This is going to seem complicated, but for now just trust the process, and we will learn what each Function does as it comes up.
+
+- Add these Utility Functions, somewhere in the middle of the file, I added this entire block right above function ```LoadStatsScreenPals:```
+```
++LoadCPaletteBytesFromHLIntoDE:
+	ldh a, [rSVBK]
+	push af
+	ld a, BANK("GBC Video")
+	ldh [rSVBK], a
+.loop
+	ld a, [hli]
+	ld [de], a
+	inc de
+	dec c
+	jr nz, .loop
+	pop af
+	ldh [rSVBK], a
+	ret
+LoadStatsScreenStatusIconPalette:
+	ld de, wTempMonStatus
+	jr LoadPlayerStatusIconPalette.statusindex
+LoadPlayerStatusIconPalette:
+	ld a, [wPlayerSubStatus2]
+	ld de, wBattleMonStatus
+.statusindex	
+	farcall GetStatusConditionIndex
+	ld hl, StatusIconPals
+	ld c, d
+	ld b, 0
+	add hl, bc
+	add hl, bc
+	;ld de, wBGPals1 palette PAL_BATTLE_BG_STATUS + 2
+	ld de, wBGPals1 palette 6 + 2
+	ld bc, 2
+	jp FarCopyColorWRAM
+
+LoadEnemyStatusIconPalette:
+	ld a, [wEnemySubStatus2]
+	ld de, wEnemyMonStatus
+	farcall GetStatusConditionIndex
+	ld hl, StatusIconPals
+	ld c, d
+	ld b, 0
+	add hl, bc
+	add hl, bc
+	;ld de, wBGPals1 palette PAL_BATTLE_BG_STATUS + 4
+	ld de, wBGPals1 palette 6 + 4
+	ld bc, 2
+	jp FarCopyColorWRAM
+
+LoadBattleCategoryAndTypePals:
+	ld a, [wPlayerMoveStruct + MOVE_TYPE]
+	and CATG_MASK
+	swap a
+	srl a
+	srl a
+	dec a
+	ld b, a
+	ld a, [wPlayerMoveStruct + MOVE_TYPE]
+	and TYPE_MASK
+	; Skip Bird
+	cp BIRD
+	jr c, .type_adjust_done
+	cp UNUSED_TYPES
+	dec a
+	jr c, .type_adjust_done
+	sub UNUSED_TYPES
+.type_adjust_done
+	ld c, a
+	;ld de, wBGPals1 palette PAL_BATTLE_BG_TYPE_CAT + 2
+	ld de, wBGPals1 palette 5
+
+LoadCategoryAndTypePals:
+; we need the white palette lol kill me
+; im too dumb to do this any other way
+	ldh a, [rSVBK]
+	push af
+	ld a, BANK(wBGPals1)
+	ldh [rSVBK], a
+	ld a, LOW(PALRGB_WHITE)
+	ld [de], a
+	inc de
+	ld a, HIGH(PALRGB_WHITE)
+	ld [de], a
+	inc de
+	pop af
+	ldh [rSVBK], a
+	;
+
+	ld hl, CategoryIconPals
+	ld a, b
+	add a
+	add a
+	push bc
+	ld c, a
+	ld b, 0
+	add hl, bc
+	ld bc, 4
+	push de
+	call FarCopyColorWRAM
+	pop de
+
+	ld hl, TypeIconPals
+	pop bc
+	ld a, c
+	add a
+	ld c, a
+	ld b, 0
+	add hl, bc
+	inc de
+	inc de
+	inc de
+	inc de
+	ld bc, 2
+	jp FarCopyColorWRAM
+
+LoadMonBaseTypePal:
+	ld hl, TypeIconPals
+	ld a, c ; c is the type ID
+	add a
+	ld c, a
+	ld b, 0
+	add hl, bc
+	ld bc, 2
+	jp FarCopyColorWRAM
+
+LoadSingleBlackPal:
+	ldh a, [rSVBK]
+	push af
+	ld a, BANK(wBGPals1)
+	ldh [rSVBK], a
+	xor a
+	ld [de], a
+	inc de
+	ld [de], a
+	inc de
+
+	pop af
+	ldh [rSVBK], a
+	ret
+```
