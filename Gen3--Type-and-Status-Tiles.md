@@ -78,7 +78,7 @@ INCBIN "gfx/stats/types_light.2bpp"
 TypeDarkIconGFX::
 INCBIN "gfx/stats/types_dark.2bpp"
 ```
-- Create **gfx\types_cats_status_pals.asm**:
+- Create ```gfx\types_cats_status_pals.asm```:
 
 NOTE: Remove the Palette for FAIRY if you're not using Fairy Type.
 ```
@@ -167,6 +167,7 @@ INCLUDE "engine/printer/print_party.asm"
 ## 3. Set-Up Utility Fuctions
 
 - Edit ```home\copy```:
+
 (This function we are adding is from Polished Crystal, it just works and is used a lot.)
 ```
 	pop af
@@ -181,6 +182,7 @@ FarCopyWRAM::
 ```
 
 - Edit ```data\predef_pointers.asm```:
+
 This allows us to be able to use certain locally defined functions elsewhere (FIX!!!!! with/without using FarCall? find out) and adds usability and convenience when we do not want to use extra WRAM to pass variables????
 ```
 	add_predef TradeAnimation
@@ -210,9 +212,13 @@ This allows us to be able to use certain locally defined functions elsewhere (FI
 
 **WARNING:** This is going to seem complicated, but for now just trust the process, and we will learn what each Function does as it comes up.
 
-- Add these Utility Functions, somewhere in the middle of the file, I added this entire block right above function ```LoadStatsScreenPals:```
+- Add these Utility Functions in ```engine\gfx\color.asm```:
+
+Add them together as I have them here, somewhere in the middle of the file. I added this entire block right above function ```LoadStatsScreenPals```
+
+
 ```
-+LoadCPaletteBytesFromHLIntoDE:
+LoadCPaletteBytesFromHLIntoDE:
 	ldh a, [rSVBK]
 	push af
 	ld a, BANK("GBC Video")
@@ -226,6 +232,7 @@ This allows us to be able to use certain locally defined functions elsewhere (FI
 	pop af
 	ldh [rSVBK], a
 	ret
+
 LoadStatsScreenStatusIconPalette:
 	ld de, wTempMonStatus
 	jr LoadPlayerStatusIconPalette.statusindex
@@ -271,13 +278,13 @@ LoadBattleCategoryAndTypePals:
 	; Skip Bird
 	cp BIRD
 	jr c, .type_adjust_done
-	cp UNUSED_TYPES
+ 	cp UNUSED_TYPES
 	dec a
 	jr c, .type_adjust_done
 	sub UNUSED_TYPES
 .type_adjust_done
 	ld c, a
-	;ld de, wBGPals1 palette PAL_BATTLE_BG_TYPE_CAT + 2
+	;ld de, wBGPals1 palette PAL_BATTLE_BG_TYPE_CAT + 2 ; if I was properly using Constants lol
 	ld de, wBGPals1 palette 5
 
 LoadCategoryAndTypePals:
@@ -348,4 +355,92 @@ LoadSingleBlackPal:
 	pop af
 	ldh [rSVBK], a
 	ret
+
+InitPartyMenuStatusPals:
+	ld hl, StatusIconPals
+	ld c, $1 ; PSN
+	ld b, 0
+	add hl, bc
+	add hl, bc
+	ld de, wBGPals1 palette 4 + 2
+	ld bc, 2
+	call FarCopyColorWRAM
+
+	ld hl, StatusIconPals
+	ld c, $2 ; PAR
+	ld b, 0
+	add hl, bc
+	add hl, bc
+	ld de, wBGPals1 palette 5 + 2
+	ld bc, 2
+	call FarCopyColorWRAM
+
+	ld hl, StatusIconPals
+	ld c, $3 ; SLP
+	ld b, 0
+	add hl, bc
+	add hl, bc
+	ld de, wBGPals1 palette 6 + 2
+	ld bc, 2
+	call FarCopyColorWRAM
+
+	ld hl, StatusIconPals
+	ld c, $4 ; BRN
+	ld b, 0
+	add hl, bc
+	add hl, bc
+	ld de, wBGPals1 palette 4 + 4
+	ld bc, 2
+	call FarCopyColorWRAM
+
+	ld hl, StatusIconPals
+	ld c, $5 ; FRZ
+	ld b, 0
+	add hl, bc
+	add hl, bc
+	ld de, wBGPals1 palette 5 + 4
+	ld bc, 2
+	call FarCopyColorWRAM
+	ret
+
+; Input: E must contain the offset of the selected palette from PartyMenuOBPals.
+SetFirstOBJPalette::
+	ld hl, PartyMenuOBPals
+	ld d, 0
+	add hl, de
+ 	ld de, wOBPals1
+	ld bc, 1 palettes
+	ld a, BANK(wOBPals1)
+	call FarCopyWRAM
+	ld a, TRUE
+ 	ldh [hCGBPalUpdate], a
+ 	call ApplyPals
+ 	ret
+```
+
+- Edit function ```LoadStatsScreenPals``` in ```engine\gfx\color.asm```:
+```
+	ld a, [hli]
+	ld [wBGPals1 palette 0], a
+	ld [wBGPals1 palette 2], a
++	ld [wBGPals1 palette 6], a
++	ld [wBGPals1 palette 7], a
+	ld a, [hl]
+	ld [wBGPals1 palette 0 + 1], a
+	ld [wBGPals1 palette 2 + 1], a
++ 	ld [wBGPals1 palette 6 + 1], a
++	ld [wBGPals1 palette 7 + 1], a
+	pop af
+	ldh [rSVBK], a
+	call ApplyPals
+```
+
+- Finally, edit ```engine\gfx\color.asm``` and Load our new palettes we defined in ```gfx/types_cats_status_pals.asm```:
+```
+INCLUDE "data/maps/environment_colors.asm"
+
++ INCLUDE "gfx/types_cats_status_pals.asm"
+
+PartyMenuBGMobilePalette:
+INCLUDE "gfx/stats/party_menu_bg_mobile.pal"
 ```
