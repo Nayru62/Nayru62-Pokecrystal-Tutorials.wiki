@@ -3,12 +3,33 @@ Credit Idain for helping too
 
 The code for this feature was adapted from [Polished Crystal by Rangi](https://github.com/Rangi42/polishedcrystal).
 
-This will change all instances of menus using Pokemon's Types or Pokemon's Statuses (Burn, Poison, Toxic, Sleep, Paralyze, Freeze, Faint) and change the text to custom tiles made by Rangi. If you format the graphic's files the same way as this version, you can edit the tiles however you like.
+This will change all instances of menus using Pokemon's Types or Pokemon's Statuses (Burn, Poison, Toxic, Sleep, Paralyze, Freeze, Faint) and change the text to custom gfx tiles made by Rangi. If you format the graphic's files the same way as this version, you can edit the tiles however you like.
 
 This code should be compatible with any other features.
 Small edits will need to be made for using Physical/Special Split, or using the Fairy Type (or any other custom Types).
 
+## Baseline Information
+
+You'll see where I describe some gfx tiles as "light" or "dark".
+
+Normal Text tiles use 2 colors, White and Black. Their file type is translated from .png to .1bpp because the color coding only takes 1 byte. (Double check this explanation plz ffs)
+
+Other Graphics tiles, can have 4 colors, and therefore are translated from .png to .2bpp since we need two bytes to encode the extra two colors. Two colors are always White and Black, the other two are denoted by two shades of gray, the "Light" shade and "Dark" shade. Each shade corresponds to a color defined in .pal (color palette files) or .asm files where we define color palettes. You can use any color for either shade of gray, the light/dark shade itself doesn't affect the actual color you choose, it's just a way to differentiate 4 different colors via White, Black, LightGray, DarkGray.
+
+So why do we have a few .pngs of the Types and Stauses that are using Black where we will have a color?
+Because we can change the default color palettes to use other colors instead of White or Black. But this will affect everything on the screen unless we properly denote the areas of the screen where we want to affect the color palettes.
+
+This is done through the CGB Layouts. I highly recommend using and becoming familiar with the emulator/debugger [BGB](https://bgb.bircd.org/) as it has a robust VRAM viewer that helps you properly visualize each tile, where it's coming from, and what the address of the space of the screen its on, and which palette that screen area is currently using, as well as the palettes themselves and the RBG color values for when you want to match colors but dont know the values.
+![bgb_VRAM_View_example1](https://github.com/Nayru62/Nayru62-Pokecrystal-Tutorials/assets/110363717/6ab68e5b-3824-45a2-8f02-73e6e9385b49)
+![bgb_VRAM_View_example2](https://github.com/Nayru62/Nayru62-Pokecrystal-Tutorials/assets/110363717/4e1d9914-9cac-4ded-a5e7-52e458addd70)
+![bgb_VRAM_View_example3](https://github.com/Nayru62/Nayru62-Pokecrystal-Tutorials/assets/110363717/2182ef59-ffaf-45ee-b297-69b1627adba4)
+
+
+**If you follow this tutorial to the Tee, using BGB isn't necessary.** But I highly recommend using it in general, especially if you want to eventually edit the layouts of menus, the battle screen, the pokedex, stats screen, etc. If you understand how the GFX tiles are implemented and how the CGB layout controls and applies the palettes, you can change the current layout to your personal preference.
+
 ## 1. Add GFX Files
+
+
 - [gfx\battle\types.png](https://github.com/Nayru62/Nayru62-Pokecrystal-Tutorials/assets/110363717/cc2ef5a1-820c-4d9d-8bcf-9548eea1cc89)
 - [gfx\stats\types_dark.png](https://github.com/Nayru62/Nayru62-Pokecrystal-Tutorials/assets/110363717/b384c952-0c71-4211-843d-054989bdd09a)
 - [gfx\stats\types_light.png](https://github.com/Nayru62/Nayru62-Pokecrystal-Tutorials/assets/110363717/60fe4053-d82c-4b27-b633-f587a5412357)
@@ -109,3 +130,4 @@ TypeIconPals:
 ; UNKNOWN T
 	RGB 13, 19, 19
 ```
+
