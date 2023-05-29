@@ -594,7 +594,7 @@ DisplayDexEntry:
 	call PlaceString ; mon species
 ```
 
-Now, we need to make sure the right colors are used on our newly loaded and placed Type Tiles. By the time ```DisplayDexEntry``` is called, we have already loaded the palettes we need via applying the Pokedex CGB Layout.
+Now, we need to make sure the right colors are used on our newly loaded and placed Type Tiles. By the time ```DisplayDexEntry``` is called, we have already loaded the palettes we need via applying the Pokedex CGB Layout, remember when we called ```call Pokedex_GetSGBLayout``` in ```engine\pokedex\pokedex.asm``` right before we got into the Species Entry screen? In more complex scenarios, you may be switching entire CGB Layouts on the fly depending on what is happening, and you do so by specifying the CGB Layout index in ```b``` then calling ```GetSGBLayout```. Inside the pokedex, there's an additional abstraction that probably isn't needed but I have deemed it too annoying to actually remove, ```Pokedex_GetSGBLayout``` simply puts the index given in ```a``` into ```b```, then calls ```GetSGBLayout``` normally... 
 
 - Change the Pokedex CGB Layout, by editing function ```_CGB_Pokedex``` in ```engine\gfx\cgb_layouts.asm```:
 ```diff
@@ -652,6 +652,14 @@ Now, we need to make sure the right colors are used on our newly loaded and plac
 	call InitPartyMenuOBPals
 	ld hl, PokedexCursorPalette
 	ld de, wOBPals1 palette 7 ; green cursor palette
+	ld bc, 1 palettes
+	ld a, BANK(wOBPals1)
+	call FarCopyWRAM
+	call ApplyAttrmap
+	call ApplyPals
+	ld a, TRUE
+	ldh [hCGBPalUpdate], a
+	ret
 ```
 
 - Here is the detailed breakdown of what we just did:
