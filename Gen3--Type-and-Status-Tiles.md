@@ -20,6 +20,23 @@ So why do we have a few .pngs of the Types and Stauses that are using Black wher
 Because we can change the default color palettes to use other colors instead of White or Black. But this will affect everything on the screen unless we properly denote the areas of the screen where we want to affect the color palettes.
 
 This is done through the CGB Layouts. I highly recommend using and becoming familiar with the emulator/debugger [BGB](https://bgb.bircd.org/) as it has a robust VRAM viewer that helps you properly visualize each tile, where it's coming from, and what the address of the space of the screen its on, and which palette that screen area is currently using, as well as the palettes themselves and the RBG color values for when you want to match colors but dont know the values.
+
+When we load the GFX files, we must load the tiles into VRAM, represented visually by the Tiles Grid, which you can see below in the middle image. Each Tile has a Value, from $00 to $7F. And, each Tile has a Memory Address. For example, the very bottom Tile on the very left, is Tile $70, and its address is $9700. The tile next to it on the right, is Tile $71, its address is $9710, Tile $72 is to the right of Tile $71, its Tile address is $9720, etc.
+
+After the Tile is loaded into VRAM, we decide where it goes on the screen, and when. This is usually done in ```\engine\``` code via .asm files. These files are also where we apply or change the CGB Layout when we transition between screens or menus.
+
+The Screen is broken down into a Grid, and each square has its own (Hardware? or VRAM?) Map Address, but it's much easier for us to refer to an individual space on the screen by specifying Grid coordinates (X,Y). We often use the function ```hlcoord X, Y``` to convert the X,Y coordinates to the Map Address, and by loading a Tile Value into the Map Address, we put that tile on the screen exactly where we want it. The Colors are determined by the CGB Layout, which also essentially uses Grid coordinates to select areas of the Screen to apply a designated Palette to. For each square on the Screen, the Square has Attributes in addition to the Map Address, and the Tile Value. The Attributes is where the Palette chosen is stored in Memory, and this Attribute Table is stored in WRAM. 
+
+## Advanced Information
+
+By changing the Attributes for a square or a designated rectangle/area of the Screen (via the CGB Layout), we can also flip or rotate the Tile's orientation, but this is honestly really underused, even though by using it you can save a lot of space by using the same tile in different orientations instead of loading a different copy of each tile. 
+
+By editing a Square's Attribute (via the CGB Layout), we can also tell it to use the 2nd VRAM bank of Tiles (VRAM1), instead of the default VRAM Bank (VRAM0). This can allow us to do some fancy tile layouts when space is tight. But it's easy to get confused until you get the hang of using this whole other VRAM bank.
+
+These are advanced concepts, but you should be aware, as we do eventually touch on and use these concepts, as they are both very powerful.
+
+This is a lot of information
+
 ![bgb_VRAM_View_example1](https://github.com/Nayru62/Nayru62-Pokecrystal-Tutorials/assets/110363717/6ab68e5b-3824-45a2-8f02-73e6e9385b49)
 ![bgb_VRAM_View_example2](https://github.com/Nayru62/Nayru62-Pokecrystal-Tutorials/assets/110363717/4e1d9914-9cac-4ded-a5e7-52e458addd70)
 ![bgb_VRAM_View_example3](https://github.com/Nayru62/Nayru62-Pokecrystal-Tutorials/assets/110363717/2182ef59-ffaf-45ee-b297-69b1627adba4)
