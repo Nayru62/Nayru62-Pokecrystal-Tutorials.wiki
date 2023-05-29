@@ -58,7 +58,7 @@ These are advanced concepts, but you should be aware, as we do eventually touch 
 - [gfx\battle\status.png](https://github.com/Nayru62/Nayru62-Pokecrystal-Tutorials/assets/110363717/be3a54dd-84b2-40e2-a33c-39741ff36fed)
 - [gfx\battle\status-enemy.png](https://github.com/Nayru62/Nayru62-Pokecrystal-Tutorials/assets/110363717/4eae2b97-a689-43dd-9354-9f51587a8d66)
 
-- Create ```**gfx\rangi_gfx.asm**```:
+- Create ```gfx\rangi_gfx.asm```:
 ```
 TypeIconGFX::
 INCBIN "gfx/battle/types.1bpp"
