@@ -31,21 +31,19 @@ The Screen is broken down into a Grid, and each square has its own (Hardware? or
 
 By changing the Attributes for a square or a designated rectangle/area of the Screen (via the CGB Layout), we can also flip or rotate the Tile's orientation, but this is honestly really underused, even though by using it you can save a lot of space by using the same tile in different orientations instead of loading a different copy of each tile. 
 
-By editing a Square's Attribute (via the CGB Layout), we can also tell it to use the 2nd VRAM bank of Tiles (VRAM1), instead of the default VRAM Bank (VRAM0). This can allow us to do some fancy tile layouts when space is tight. But it's easy to get confused until you get the hang of using this whole other VRAM bank.
+By editing a Square's Attribute (via the CGB Layout), we can also tell it to use the 2nd VRAM bank of Tiles (VRAM1), instead of the default VRAM Bank (VRAM0). This can allow us to do some fancy tile layouts when space is tight. But it's easy to get confused until you get the hang of using this whole other VRAM bank. You can see how each Bank is equal in size, in the middle image below, there are roughly two seperate columns. The left column of Tile is VRAM0, the default VRAM bank. The column to the right is VRAM1. That's why in the box that says Tile Address, you see 0:9000. The 0 in front of the colon denotes the Tile is in VRAM0 and not VRAM1. If the Tile was in VRAM1, the address would be 1:9000 and the Tile would appear in the column on the right.
 
 These are advanced concepts, but you should be aware, as we do eventually touch on and use these concepts, as they are both very powerful.
-
-This is a lot of information
 
 ![bgb_VRAM_View_example1](https://github.com/Nayru62/Nayru62-Pokecrystal-Tutorials/assets/110363717/6ab68e5b-3824-45a2-8f02-73e6e9385b49)
 ![bgb_VRAM_View_example2](https://github.com/Nayru62/Nayru62-Pokecrystal-Tutorials/assets/110363717/4e1d9914-9cac-4ded-a5e7-52e458addd70)
 ![bgb_VRAM_View_example3](https://github.com/Nayru62/Nayru62-Pokecrystal-Tutorials/assets/110363717/2182ef59-ffaf-45ee-b297-69b1627adba4)
 
+## **This is a lot of information, so DON'T BE ALARMED IF IT DOESN'T IMMEDIATLEY MAKE SENSE!!!!!!!!**
 
-**If you follow this tutorial to the Tee, using BGB isn't necessary.** But I highly recommend using it in general, especially if you want to eventually edit the layouts of menus, the battle screen, the pokedex, stats screen, etc. If you understand how the GFX tiles are implemented and how the CGB layout controls and applies the palettes, you can change the current layout to your personal preference.
+**If you follow this tutorial to the Tee, using BGB and learning exactly how GFX works in detail isn't necessary.** But I highly recommend it, especially if you want to eventually edit the layouts of menus, the battle screen, the pokedex, stats screen, etc. If you understand how the GFX tiles are implemented and how the CGB layout controls and applies the palettes, you can change the current layout to your personal preference.
 
 ## 1. Add GFX Files
-
 
 - [gfx\battle\types.png](https://github.com/Nayru62/Nayru62-Pokecrystal-Tutorials/assets/110363717/cc2ef5a1-820c-4d9d-8bcf-9548eea1cc89)
 - [gfx\stats\types_dark.png](https://github.com/Nayru62/Nayru62-Pokecrystal-Tutorials/assets/110363717/b384c952-0c71-4211-843d-054989bdd09a)
