@@ -40,7 +40,7 @@ For [Fairy Type](https://github.com/pret/pokecrystal/wiki/Add-a-new-type) (or an
 
 	6.3 [Party Menu: CGB Layout](#step6sub3)
 
-7. [Move Mangement Menu (Phys/Spec Split)](#step7)
+7. [Move Mangement Menu](#step7)
 
 	7.1 [Move Mangement Menu: Set-Up](#step7sub1)
 
@@ -361,12 +361,11 @@ INCLUDE "gfx/stats/party_menu_bg_mobile.pal"
 
 - Add the ```GetMonTypeIndex``` function at the end of ```engine\pokemon\mon_stats.asm```:
 
-Types are represented by numbers, 0 being Normal, 1 being Fighting, etc. But the numbers of the Types do not follow this scheme after the "Physical" Types. Then, there are several unused Types inbetween the "Physical" Types and the "Special" Types. In the PNG files for the Types, and palette files for the Types, there are not any gaps for the unused Types. That would be wasteful. So, to refer to the right index of these files, this function is used to make sure the Index is correct for the "Special" Types.
+Types are represented by numbers, 0 being Normal, 1 being Fighting, etc. But the numbers of the Types do not follow this scheme after the "Physical" Types. Then, there are several unused Types in between the "Physical" Types and the "Special" Types. In the PNG files for the Types, and palette files for the Types, there are not any gaps for the unused Types. That would be wasteful. So, to refer to the right index of these files, this function is used to make sure the Index is correct for the "Special" Types.
 ``` 
 GetMonTypeIndex:
 	; type in c, because farcall clobbers a
 	ld a, c
-	and TYPE_MASK ; Phys/Spec Split only
 	; Skip Bird
 	cp BIRD
 	jr c, .done
@@ -1016,15 +1015,15 @@ Done with the Party Menu! Take a rest and compile and test your code. Regardless
 ![partymenu_palettes](https://user-images.githubusercontent.com/110363717/243028478-1f883c78-ec6c-48b7-a6b0-627111a6c246.png)
 ![partymenu_tiles](https://user-images.githubusercontent.com/110363717/243028479-b2109ada-26c3-4d3b-b734-e204e0607a5a.png)
 
-## 7. Move Mangement Menu (Phys/Spec Split) <a name="step7"></a>
+## 7. Move Mangement Menu <a name="step7"></a>
 
 This is the menu that comes up when "MOVE" is selected in the Party Menu. It provides the ability to swap the order of the Pokemon's moves, and also examine the in-game summary of the move, as well as basic information of the move.
 
 This section will replace the Type Text with the new Custom Type GFX, along with new Move Category GFX (Physical, Special, or Status), as well as add new useful information to be shown and tie together the Move Selection Screen as a the useful tool that it was intended to be.
 
-### 7.1 Move Mangement Menu: Set-Up (Phys/Spec Split) <a name="step7sub1"></a>
+### 7.1 Move Mangement Menu: Set-Up <a name="step7sub1"></a>
 
-NOTE: The code will differ slightly depending on if Phys/Spec split has been implemented.
+NOTE: The code will differ slightly depending on if Phys/Spec split has been implemented. Cick HERE to see the changes needed after this, or else the code will NOT compile.
 
 - Open ```engine\gfx\color.asm``` and add a new function, ```LoadCategoryAndTypePals```:
 ```
@@ -1100,30 +1099,31 @@ Adjust_percent:
 	ret
 ```
 
-- Edit ```PlaceMoveData``` also in ```engine\pokemon\mon_menu.asm```:
+- Edit ```MoveScreenLoop``` also in ```engine\pokemon\mon_menu.asm```:
 
-This shifts where the Move's Base Power number is printed in the text box, to the left 10 Squares.
+This ensures the screen is being erased properly to avoid visual artefacts when switching the moves around.
 ```diff
 	...
-	call AddNTimes
-	ld a, BANK(Moves)
-	call GetFarByte
--	hlcoord 16, 12
-+	hlcoord 6, 12
-	cp 2
-	jr c, .no_power
-	ld [wTextDecimalByte], a
-	ld de, wTextDecimalByte
-	lb bc, 1, 3
-	call PrintNum
-; jump to printint Move Description
-	jr .description
+.moving_move
+	ld a, " "
+	hlcoord 1, 11
+-	ld bc, 5
++	ld bc, 8 ; erasing 8 tiles instead of 5
+	call ByteFill
+	hlcoord 1, 12
+	lb bc, 5, SCREEN_WIDTH - 2	
 	...
 ```
 
-- Edit and add the strings that will be used in the move info box, starting with ```String_MoveAtk:``` in ```engine\pokemon\mon_menu.asm```:
+- Below the end of ```PlaceMoveData```, edit and add the strings that will be used in the move info box, starting with ```String_MoveAtk:``` in ```engine\pokemon\mon_menu.asm```:
 ```diff
 	...
+String_MoveType_Top:
+-	db "┌─────┐@"
++	db "┌────────┐@"
+String_MoveType_Bottom:
+-	db "│TYPE/└@"
++	db "│        └@"
 String_MoveAtk:
 -	db "ATK/@"
 +	db "BP /@"
@@ -1150,11 +1150,11 @@ The left arrow Tile is no longer being loaded since the space in VRAM is now bei
 PlaceMoveScreenRightArrow:
 	...
 ```
-### 7.2 Move Mangement Menu: Main Code (Phys/Spec Split) <a name="step7sub2"></a>
+### 7.2 Move Mangement Menu: Main Code <a name="step7sub2"></a>
 
 - Still in ```engine\pokemon\mon_menu.asm```, edit ```PlaceMoveData```:
 
-NOTE: The code will differ slightly depending on if Phys/Spec split has been implemented.
+NOTE: The code will differ slightly depending on if Phys/Spec split has been implemented. Click HERE for changes that need to be implemented after this section in order for the code to compile.
 
 ```diff
 PlaceMoveData:
@@ -1172,25 +1172,50 @@ PlaceMoveData:
 +	hlcoord 2, 12
 +	ld de, String_MoveAtk ; string for "BP"
 	call PlaceString
-
++
 +; Place Move Cateogry
 	ld a, [wCurSpecies]
+-	ld b, a
+-	hlcoord 2, 12
+-	predef PrintMoveType
 +	dec a
 +	ld hl, Moves + MOVE_TYPE
 +	ld bc, MOVE_LENGTH
 +	call AddNTimes
 +	ld a, BANK(Moves)
 +	call GetFarByte
-+	push af ; raw Move Type+category Byte, unmasked
-+	and ~TYPE_MASK ; Specific to Phys/Spec split
-+	swap a ; Specific to Phys/Spec split
-+	srl a  ; Specific to Phys/Spec split
-+	srl a  ; Specific to Phys/Spec split
-+	dec a  ; Specific to Phys/Spec split
--	ld b, a
--	farcall GetMoveCategoryName
--	hlcoord 1, 11
--	ld de, wStringBuffer1
++	push af ; raw Move Type+category Byte
++
++; determine Move's Category
++	; in Vanilla, need to check Move Power first to see if Status Move
++	; then determine Phys/Spec based on Type if attacking move
+	ld a, [wCurSpecies]
+	dec a
+	ld hl, Moves + MOVE_POWER
+        ....
+	call AddNTimes
+	ld a, BANK(Moves)
+	call GetFarByte
+-	hlcoord 16, 12
+	cp 2
+-	jr c, .no_power
++	jr c, .statusmove ; means it's a status move
++	jr nz, .nonstatusmove
++.statusmove
++	ld a, 2 ; Status Move category index
++	jr .getcategoryGFX
++.nonstatusmove
++	pop af ; raw Move Type+category Byte
++	push af ; raw Move Type+category Byte
++	cp SPECIAL
++	jr c, .phys
++	ld a, 1 ; category index for Special
++	jr .getcategoryGFX
++.phys
++	xor a
++	; fallthrough
++.getcategoryGFX
++	; 'a' contains Category index: 0 for Phys, 1 for Spec, 2 for Status
 +	ld hl, CategoryIconGFX ; ptr to Category GFX loaded from PNG(2bpp)
 +	ld bc, 2 tiles
 +	call AddNTimes
@@ -1204,8 +1229,7 @@ PlaceMoveData:
 +	ld [hli], a
 +	ld [hl], $5a ; category icon tile 2
 +; Place Move Type
-+	pop af ; raw Move Type+category Byte, unmasked
-+	and TYPE_MASK ; Phys/Spec Split specific
++	pop af ; raw Move Type+category Byte
 +	ld c, a
 +	farcall GetMonTypeIndex
 +	ld a, c
@@ -1230,18 +1254,13 @@ PlaceMoveData:
 +
 +; Place Move Accuracy
 +	hlcoord 10, 12
-+	ld de, String_MoveAcc ; string for "ACC"
-	call PlaceString
++	ld de, String_MoveAcc ; string for "ACC"	
++	call PlaceString
 +	hlcoord 18, 12
 +	ld [hl], "<%>"
 +
 +	; getting the actual Move's accuracy
-	ld a, [wCurSpecies]
--	ld b, a
--	hlcoord 1, 12
--	ld [hl], "/"
--	inc hl
--	predef PrintMoveType
++	ld a, [wCurSpecies]	
 +	dec a
 +	ld hl, Moves + MOVE_ACC
 +	ld bc, MOVE_LENGTH
@@ -1250,10 +1269,12 @@ PlaceMoveData:
 +	call GetFarByte
 +	call Adjust_percent ; outputs accuracy in decimal instead of hex to print appropiatley
 +	hlcoord 15, 12
-+	ld [wTextDecimalByte], a
-+	ld de, wTextDecimalByte
+	ld [wTextDecimalByte], a
+	ld de, wTextDecimalByte
+-	lb bc, 1, 3
 +	lb bc, 1, 3 ; number of bytes of num being printed in 'b', max digits in 'c'
-+	call PrintNum
+	call PrintNum
+-	jr .description
 +; Place Move Effect Chance
 +; repeat steps but for Move's effect chance
 +	ld a, [wCurSpecies]
@@ -1281,36 +1302,35 @@ PlaceMoveData:
 +.no_efct_chance
 +
 +; Print BP Num
-	ld a, [wCurSpecies]
-	dec a
-	ld hl, Moves + MOVE_POWER
-	ld bc, MOVE_LENGTH
-	call AddNTimes
-	ld a, BANK(Moves)
-	call GetFarByte
-	hlcoord 6, 12
-	cp 2
--	jr c, .no_power
++	ld a, [wCurSpecies]
++	dec a
++	ld hl, Moves + MOVE_POWER
++	ld bc, MOVE_LENGTH
++	call AddNTimes
++	ld a, BANK(Moves)
++	call GetFarByte
++	hlcoord 6, 12
++	cp 2
 +	jr c, .no_power ; means it's a status move
-	ld [wTextDecimalByte], a
-	ld de, wTextDecimalByte
--	lb bc, 1, 3
++	ld [wTextDecimalByte], a
++	ld de, wTextDecimalByte
 +	lb bc, 1, 3 ; number of bytes of num being printed in 'b', max digits in 'c'
-	call PrintNum
++	call PrintNum
 +; Print Move Description
--	jr .description
 +	jr .description ; printed BP, don't overwrite with "---", jump to print description
+
 .no_power
 -	ld de, String_MoveNoPower
 +	ld de, String_MoveNoPower ; string for "---"
 	call PlaceString
+
 .description
 	hlcoord 1, 14
 	predef PrintMoveDescription
+-	ld a, $1
 +
 +	ld b, SCGB_MOVE_LIST
 +	call GetSGBLayout ; reload proper palettes for new Move Type and Category, and apply
--	ld a, $1
 +	ld a, $1 ; done editing the screen
 	ldh [hBGMapMode], a
 	ret
@@ -1342,18 +1362,40 @@ _CGB_MoveList:
 	call LoadPalette_White_Col1_Col2_Black
 	call WipeAttrmap
 
++; determine Move's Category
++	; in Vanilla, need to check Move Power first to see if Status Move
++	; then determine Phys/Spec based on Type if attacking move
++	ld a, [wCurSpecies]
++	dec a
++	ld hl, Moves + MOVE_POWER
++	ld bc, MOVE_LENGTH
++	call AddNTimes
++	ld a, BANK(Moves)
++	call GetFarByte
++	cp 2
++	jr c, .no_power ; means it's a status move
++	jr nz, .nonstatusmove
++.no_power
++	ld a, 2 ; Status Move category index
++	jr .getcategoryGFX
++.nonstatusmove
 +	ld hl, Moves + MOVE_TYPE
 +	ld a, [wCurSpecies]
 +	dec a
 +	ld bc, MOVE_LENGTH
 +	call AddNTimes
 +	ld a, BANK(Moves)
-+	call GetFarByte
-+	and ~TYPE_MASK ; Specific to Phys/Spec split
-+	swap a ; Specific to Phys/Spec split
-+	srl a  ; Specific to Phys/Spec split
-+	srl a  ; Specific to Phys/Spec split
-+	dec a  ; Specific to Phys/Spec split
++	call GetFarByte	; Move's Type
++	cp SPECIAL
++	jr c, .phys
++	ld a, 1 ; category index for Special
++	jr .getcategoryGFX
++.phys
++	xor a
++	; fallthrough
++.getcategoryGFX
++	; 'a' contains Category index: 0 for Phys, 1 for Spec, 2 for Status
++
 +	add a ; double the index
 +	add a ; quadrouple the index
 +	; since entries of CategoryIconPals are 4 bytes (2 colors, 2 bytes each) instead of normal 2 bytes (1 color) 
@@ -1372,7 +1414,6 @@ _CGB_MoveList:
 +	call AddNTimes
 +	ld a, BANK(Moves)
 +	call GetFarByte
-+	and TYPE_MASK
 +	ld c, a ; farcall will clobber a for the bank
 +	farcall GetMonTypeIndex
 +	ld a, c
