@@ -3164,7 +3164,7 @@ Congratulations! Here is the results:
 - TODO: Link to Showing Happiness, DVs, & Hidden Power details in Unown Font on 4th Stats Page
 - TODO: Link to [Polished Crystal's](https://github.com/Rangi42/polishedcrystal/tree/v2.2.0) Ball Icons in Stats Screen
 
-## Compatability code for Physical/Special Split  <a name="campat1"></a>
+## Compatability code for Physical/Special Split  <a name="compat1"></a>
 
 - Edit ```GetMonTypeIndex``` in ```engine\pokemon\mon_stats.asm```:
 ```diff
