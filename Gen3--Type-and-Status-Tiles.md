@@ -140,7 +140,7 @@ However, if you pay attention to the step-by-step explanations, you'll have an i
 
 - In the BGB VRAM viewer, when you select the Tiles tab,  there's two equal columns. This tutorial will only be using the left side, so don't worry about anything on the right side. These columns represent VRAM memory, and each column is a different Bank. But in this tutorial and in most cases, only VRAM0 (the column on the left-side) is needed; it's the default Bank.
 
-### **This is a lot of information, so DON'T BE ALARMED IF IT DOESN'T IMMEDIATLEY MAKE SENSE!!!!!!!!**
+**This is a lot of information, so DON'T BE ALARMED IF IT DOESN'T IMMEDIATLEY MAKE SENSE!!!!!!!!**
 
 Now that the basic foundational information about GFX has been covered, the tutorial can begin.
 
@@ -377,6 +377,8 @@ GetMonTypeIndex:
 	ld c, a
 	ret
 ```
+
+NOTE: If you've implemented [Physical/Special Split](https://github.com/pret/pokecrystal/wiki/Physical-Special-split) then go [HERE](#compat1) to make the very small edit needed to ensure compatability.
 
 ## 5. Pokedex <a name="step5"></a>
 
@@ -1459,6 +1461,8 @@ _CGB_MoveList:
 
 Congratulations, the Move List edits are done! Compile the code and ensure everything looks and plays correctly before moving on.
 
+NOTE: If you've implemented [Physical/Special Split](https://github.com/pret/pokecrystal/wiki/Physical-Special-split) go [HERE](#compatmovemenu) to implement the needed edits to be compatible.
+
 ## 8. Stats Screen <a name="step8"></a>
 
 ### 8.1 Stats Screen: Preparation <a name="step8sub1"></a>
@@ -2195,7 +2199,7 @@ _CGB_FinishBattleScreenLayout:
 ```
 
 Done with the complex Stats Screen Page! Congratulations! Compile and Test!
-Don't forget to implement the compatability edits HERE if you've implemented the [4th Stats Page](https://github.com/pret/pokecrystal/wiki/Add-a-fourth-stats-page).
+Don't forget, if you've implemented the [4th Stats Screen Page](https://github.com/pret/pokecrystal/wiki/Add-a-fourth-stats-page), implement the compatability edits [HERE](#compat2) otherwise the boxes on the Stats screen will be messed up.
 
 ## 9. Battle Move Info Box <a name="step9"></a>
 
@@ -2954,7 +2958,7 @@ Next, are more changes inside ```MoveInfoBox```, where the Tiles will be placed.
 	ret
 ```
 
-### 9.6 Battle: CGB Layout (Phys/Spec Split) <a name="step9sub6"></a>
+### 9.6 Battle: CGB Layout <a name="step9sub6"></a>
 
 The edits in this section aren't too bad.
 
@@ -3025,7 +3029,9 @@ The edits in this section aren't too bad.
 	...
 ```
 
-## 10. Conclusion: Clean-up <a name="step10"></a>
+DONE!!!!! NOTE: If you've implemented [Physical/Special Split](https://github.com/pret/pokecrystal/wiki/Physical-Special-split) go [HERE](#compatbattle) and apply those Battle-specific compatability code changes.
+
+## 10. Conclusion <a name="step10"></a>
 
 - Delete their predef entries in ```data\predef_pointers.asm```:
 ```diff
@@ -3125,36 +3131,21 @@ Congratulations! Here is the results:
 
 ## Compatability code for Physical/Special Split  <a name="campat1"></a>
 
-- Edit ```LoadBattleCategoryAndTypePals``` in ```engine\gfx\color.asm```:
+- Edit ```GetMonTypeIndex``` in ```engine\pokemon\mon_stats.asm```:
 ```diff
-LoadBattleCategoryAndTypePals:
-; determine Move's Category
--	; in Vanilla, need to check Move Power first to see if Status Move
--	; then determine Phys/Spec based on Type if attacking move
--	ld a, [wPlayerMoveStruct + MOVE_POWER]
--	and a
--	jr nz, .nonstatusmove
--	ld a, 2 ; Status Move
--	jr .getcategoryGFX
--.nonstatusmove
-	ld a, [wPlayerMoveStruct + MOVE_TYPE]
-+	and ~TYPE_MASK ; Phys/Spec split only, invert of Type Mask aka Category Mask
-+	swap a ; Phys/Spec split only
-+	srl a ; Phys/Spec split only
-+	srl a ; Phys/Spec split only
-+	dec a ; Phys/Spec split only
--	cp SPECIAL
--	jr c, .phys
--	ld a, 1 ; category index for Special
--	jr .getcategoryGFX
--.phys
--	xor a
--	; fallthrough
--.getcategoryGFX
-	; 'a' contains Category index: 0 for Phys, 1 for Spec, 2 for Status
-	ld b, a ; Move Category Index
-	ld a, [wPlayerMoveStruct + MOVE_TYPE]
+GetMonTypeIndex:
+	; type in c, because farcall clobbers a
+	ld a, c
++	and TYPE_MASK ; Phys/Spec Split only
+	; Skip Bird
+	cp BIRD
+	jr c, .done
+        ....
 ```
+
+Note: Be sure to do these edits in order along with the tutorial (Pokedex -> Party Menu -> Move Menu -> Stats Screen -> Battle) if you're compiling after each section like you should be doing. 
+
+### Move Management Menu: Compatability code for Physical/Special Split  <a name="campatmovemenu"></a>
 
 - Edit ```_CGB_MoveList``` in ```engine\gfx\cgb_layouts.asm```:
 ```diff
@@ -3205,26 +3196,7 @@ LoadBattleCategoryAndTypePals:
 	add a ; double the index
 	add a ; quadrouple the index
 	; since entries of CategoryIconPals are 4 bytes (2 colors, 2 bytes each) instead of normal 2 bytes (1 color) 
-        ....
-	call AddNTimes
-	ld a, BANK(Moves)
-	call GetFarByte
-+	and TYPE_MASK
-	ld c, a ; farcall will clobber a for the bank
-	farcall GetMonTypeIndex
-	ld a, c
-```
-
-- Edit ```GetMonTypeIndex``` in ```engine\pokemon\mon_stats.asm```:
-```diff
-GetMonTypeIndex:
-	; type in c, because farcall clobbers a
-	ld a, c
-+	and TYPE_MASK ; Phys/Spec Split only
-	; Skip Bird
-	cp BIRD
-	jr c, .done
-        ....
+        ...
 ```
 
 - Edit ```PlaceMoveData``` in ```engine\pokemon\mon_menu.asm```:
@@ -3277,23 +3249,47 @@ GetMonTypeIndex:
 	ld [hl], $5a ; category icon tile 2
 ; Place Move Type
 +	pop af ; raw Move Type+category Byte, unmasked
-+	and TYPE_MASK ; Phys/Spec Split specific
 -	pop af ; raw Move Type+category Byte
 	ld c, a
 	farcall GetMonTypeIndex
 	ld a, c
 ```
 
+### Battle: Compatability code for Physical/Special Split  <a name="campatbattle"></a>
+
+- Edit ```LoadBattleCategoryAndTypePals``` in ```engine\gfx\color.asm```:
+```diff
+LoadBattleCategoryAndTypePals:
+; determine Move's Category
+-	; in Vanilla, need to check Move Power first to see if Status Move
+-	; then determine Phys/Spec based on Type if attacking move
+-	ld a, [wPlayerMoveStruct + MOVE_POWER]
+-	and a
+-	jr nz, .nonstatusmove
+-	ld a, 2 ; Status Move
+-	jr .getcategoryGFX
+-.nonstatusmove
+	ld a, [wPlayerMoveStruct + MOVE_TYPE]
++	and ~TYPE_MASK ; Phys/Spec split only, invert of Type Mask aka Category Mask
++	swap a ; Phys/Spec split only
++	srl a ; Phys/Spec split only
++	srl a ; Phys/Spec split only
++	dec a ; Phys/Spec split only
+-	cp SPECIAL
+-	jr c, .phys
+-	ld a, 1 ; category index for Special
+-	jr .getcategoryGFX
+-.phys
+-	xor a
+-	; fallthrough
+-.getcategoryGFX
+	; 'a' contains Category index: 0 for Phys, 1 for Spec, 2 for Status
+	ld b, a ; Move Category Index
+	ld a, [wPlayerMoveStruct + MOVE_TYPE]
+```
+
 - Edit ```MoveInfoBox``` in ```engine\battle\core.asm```:
 ```diff
-        ....
-	call SetPalettes
-
-	ld a, [wPlayerMoveStruct + MOVE_TYPE]
-+	and TYPE_MASK
-	ld c, a ; farcall will clobber a for the bank
-	farcall GetMonTypeIndex
-	ld a, c ; Type Index
         ....
 	inc hl
 	ld [hl], $58
@@ -3329,6 +3325,9 @@ GetMonTypeIndex:
 ```
 
 ## Compatability code for 4th Stats Page <a name="campat2"></a>
+
+Only a few edits needed for [4th Stats Page](https://github.com/pret/pokecrystal/wiki/Add-a-fourth-stats-page) compatability.
+
 - Edit ```_CGB_StatsScreenHPPals``` in ```engine\gfx\cgb_layouts.asm```:
 
 ```diff
