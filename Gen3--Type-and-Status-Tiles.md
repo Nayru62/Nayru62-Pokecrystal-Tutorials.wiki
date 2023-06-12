@@ -1485,6 +1485,10 @@ LoadStatsScreenPageTilesGFX:
 -	lb bc, BANK(StatsScreenPageTilesGFX), 17 ; loads 17 Tiles
 +	lb bc, BANK(StatsScreenPageTilesGFX), 27 ; Loading More Tiles than in Vanilla
 	call Get2bppViaHDMA
++	ld de, StatsScreenPageTilesGFX + 27 tiles ; Pokerus Tiles
++	ld hl, vTiles2 tile $63
++	lb bc, BANK(StatsScreenPageTilesGFX), 3 ; Loading the 3 pokerus tiles
++	call Get2bppViaHDMA
 	ret
 	...
 ```
