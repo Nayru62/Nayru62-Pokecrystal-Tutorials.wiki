@@ -1596,6 +1596,17 @@ In order to save space in VRAM, the code responsible for displaying the EXP bar 
 	...
 ```
 
+- Edit ```gfx\battle\exp_bar.pal```:
+
+This is adding the new Pokerun Tiles purple color.
+```diff
+; blue
+-	RGB 30, 26, 15
++;	RGB 30, 26, 15
++	RGB 15, 00, 13
+	RGB 04, 17, 31
+```
+
 - Edit ```gfx\stats\pages.pal```:
 
 This will condense the Page colors into only 2 palettes instead of 3 or 4 Palettes. 
@@ -1863,7 +1874,8 @@ These edits will be taking place within ```engine\pokemon\stats_screen.asm```
 	jr z, .NotImmuneToPkrs
 -	hlcoord 8, 8
 +	hlcoord 19, 1
-	ld [hl], "." ; Pokérus immunity dot
+-	ld [hl], "." ; Pokérus immunity dot
++	ld [hl], $35 ;"." ; Custom Pokérus immunity dot
 .NotImmuneToPkrs:
 	ld a, [wMonType]
 	cp BOXMON
@@ -1900,9 +1912,16 @@ These edits will be taking place within ```engine\pokemon\stats_screen.asm```
 +	
 +	jr .done_status
 .HasPokerus:
-	ld de, .PkrsStr
-	hlcoord 1, 13
-	call PlaceString
+-	ld de, .PkrsStr
+-	hlcoord 1, 13
+-	call PlaceString
++	hlcoord 6, 13
++	ld a, $63
++	ld [hli], a
++	inc a
++	ld [hli], a
++	inc a
++	ld [hl], a
 -	jr .done_status
 +	jr .NotImmuneToPkrs
 .StatusOK:
@@ -2159,6 +2178,18 @@ This is what the VRAM viewer Palettes tab will look like once everything is fini
 +	lb bc, 2, 4 ; 2 Tiles in HEIGHT, 4 Tiles in WIDTH 
 +	ld a, $7 ; mon base type light/dark pals
 +	call FillBoxCGB
++
++; Pokerus status Tiles
++	hlcoord 6, 13, wAttrmap
++	ld bc, 3 ; 1 Tile in HEIGHT, 3 Tiles in WIDTH 
++	ld a, $2 ; pokerus and EXP pal
++	call ByteFill
++
++; immune to Pokerus status mark
++	hlcoord 19, 1, wAttrmap
++	ld bc, 1 ; 1 Tile in HEIGHT, 1 Tile in WIDTH 
++	ld a, $4 ; orange
++	call ByteFill
 +	
 	call ApplyAttrmap
 	...
