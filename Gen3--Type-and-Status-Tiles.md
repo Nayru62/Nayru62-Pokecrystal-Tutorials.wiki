@@ -150,10 +150,10 @@ Now that the basic foundational information about GFX has been covered, the tuto
 - [gfx\stats\types_light.png](https://github.com/Nayru62/Nayru62-Pokecrystal-Tutorials/blob/main/tutorials/Rangi%20TypeCatStatus%20Tiles%20GFX%20Tutorial/gfx/stats/types_light.png)
 - [gfx\battle\types.png](https://github.com/Nayru62/Nayru62-Pokecrystal-Tutorials/blob/main/tutorials/Rangi%20TypeCatStatus%20Tiles%20GFX%20Tutorial/gfx/battle/types.png)
 - [gfx\battle\categories.png](https://github.com/Nayru62/Nayru62-Pokecrystal-Tutorials/blob/main/tutorials/Rangi%20TypeCatStatus%20Tiles%20GFX%20Tutorial/gfx/battle/categories.png)
-- [gfx\battle\status.png](https://user-images.githubusercontent.com/110363717/243224986-33ee4257-60af-4ded-b169-448a34d3046b.png)
-- [gfx\battle\status-enemy.png](https://user-images.githubusercontent.com/110363717/243224945-f2dec812-5439-4ac0-808a-d060f765b12e.png)
+- [gfx\battle\status.png](https://github.com/Nayru62/Nayru62-Pokecrystal-Tutorials/blob/main/tutorials/Rangi%20TypeCatStatus%20Tiles%20GFX%20Tutorial/gfx/battle/status.png)
+- [gfx\battle\status-enemy.png](https://github.com/Nayru62/Nayru62-Pokecrystal-Tutorials/blob/main/tutorials/Rangi%20TypeCatStatus%20Tiles%20GFX%20Tutorial/gfx/battle/status-enemy.png)
 - Replace [gfx\stats\stats_tiles.png](https://github.com/Nayru62/Nayru62-Pokecrystal-Tutorials/blob/main/tutorials/Rangi%20TypeCatStatus%20Tiles%20GFX%20Tutorial/gfx/stats/stats_tiles.png)
-- Replace [gfx\fonts\font.png](https://user-images.githubusercontent.com/110363717/243225084-13d7f4b0-94b8-4006-82e8-5a693022fda2.png) and also ```gfx\fonts\english.asm```. 
+- Replace [gfx\fonts\font.png](https://github.com/Nayru62/Nayru62-Pokecrystal-Tutorials/blob/main/tutorials/Rangi%20TypeCatStatus%20Tiles%20GFX%20Tutorial/gfx/fonts/font.png) and also ```gfx\fonts\english.asm```. 
 	- They are identical files in English versions of the game. NOTE: If a different language or font PNG file is being used, just add the Percent Tile (%) added in this PNG, and put it in the same spot in the correct font PNG file and it should be loaded normally. The percent symbol is not in the Vanilla game for some reason, and it's going to be used when displaying chance-related data like Move Accuracy and Move Effect Chance. If you want matching files for Overworld and Inverted Fonts with the Percent Symbol.
 
 - Edit ```charmap.asm``` (it's in the root directory) so that the new % symbol can be referred to with "<%>" and in strings:
