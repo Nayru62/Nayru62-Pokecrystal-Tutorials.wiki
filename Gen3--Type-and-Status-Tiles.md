@@ -2251,7 +2251,7 @@ The second goal is for the Status Condition Tiles to be loaded and used for both
 - Add predef entries in ```data\predef_pointers.asm``` for new functions that will be added in this section:
 ```diff
 	...
-	add_predef GetMonTypeIndex
+	add_predef GetStatusConditionIndex
 +	add_predef Player_LoadNonFaintStatus
 +	add_predef Enemy_LoadNonFaintStatus
 	dbw -1, DummyEndPredef ; pointless
@@ -2476,7 +2476,7 @@ NOTE: It's very important that this function is positioned right above ```LoadCa
 +	ld a, 2 ; Status Move
 +	jr .getcategoryGFX
 +.nonstatusmove
-        ld a, [wPlayerMoveStruct + MOVE_TYPE]
++       ld a, [wPlayerMoveStruct + MOVE_TYPE]
 +	cp SPECIAL
 +	jr c, .phys
 +	ld a, 1 ; category index for Special
@@ -3180,7 +3180,7 @@ GetMonTypeIndex:
 
 Note: Be sure to do these edits in order along with the tutorial (Pokedex -> Party Menu -> Move Menu -> Stats Screen -> Battle) if you're compiling after each section like you should be doing. 
 
-### Move Management Menu: Compatability code for Physical/Special Split  <a name="campatmovemenu"></a>
+### Move Management Menu: Compatability code for Physical/Special Split  <a name="compatmovemenu"></a>
 
 - Edit ```_CGB_MoveList``` in ```engine\gfx\cgb_layouts.asm```:
 ```diff
@@ -3290,7 +3290,7 @@ Note: Be sure to do these edits in order along with the tutorial (Pokedex -> Par
 	ld a, c
 ```
 
-### Battle: Compatability code for Physical/Special Split  <a name="campatbattle"></a>
+### Battle: Compatability code for Physical/Special Split  <a name="compatbattle"></a>
 
 - Edit ```LoadBattleCategoryAndTypePals``` in ```engine\gfx\color.asm```:
 ```diff
@@ -3359,7 +3359,7 @@ LoadBattleCategoryAndTypePals:
         ...
 ```
 
-## Compatability code for 4th Stats Page <a name="campat2"></a>
+## Compatability code for 4th Stats Page <a name="compat2"></a>
 
 Only a few edits needed for [4th Stats Page](https://github.com/pret/pokecrystal/wiki/Add-a-fourth-stats-page) compatability.
 
