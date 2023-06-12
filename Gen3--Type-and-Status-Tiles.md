@@ -2019,8 +2019,6 @@ PrintMonTypeTiles:
 
 ### 8.4 Stats Screen: Fixing Page indicator boxes <a name="step8sub4"></a>
 
-NOTE: This section has compatability edits required if you've implemented the [4th Stats Page](https://github.com/pret/pokecrystal/wiki/Add-a-fourth-stats-page). Implement the changes needed linked HERE in the compatability section.
-
 Edit ```StatsScreen_LoadPageIndicators``` to change the way the box GFX are used:
 
 - Edit the ```StatsScreen_LoadPageIndicators``` function, add the following code at the very end of the function:
