@@ -40,7 +40,7 @@ For [Fairy Type](https://github.com/pret/pokecrystal/wiki/Add-a-new-type) (or an
 
 	6.3 [Party Menu: CGB Layout](#step6sub3)
 
-7. [Move Mangement Menu](#step7)
+7. [Move Mangement Menu (Phys/Spec Split)](#step7)
 
 	7.1 [Move Mangement Menu: Set-Up](#step7sub1)
 
@@ -140,7 +140,7 @@ However, if you pay attention to the step-by-step explanations, you'll have an i
 
 - In the BGB VRAM viewer, when you select the Tiles tab,  there's two equal columns. This tutorial will only be using the left side, so don't worry about anything on the right side. These columns represent VRAM memory, and each column is a different Bank. But in this tutorial and in most cases, only VRAM0 (the column on the left-side) is needed; it's the default Bank.
 
-**This is a lot of information, so DON'T BE ALARMED IF IT DOESN'T IMMEDIATLEY MAKE SENSE!!!!!!!!**
+### **This is a lot of information, so DON'T BE ALARMED IF IT DOESN'T IMMEDIATLEY MAKE SENSE!!!!!!!!**
 
 Now that the basic foundational information about GFX has been covered, the tutorial can begin.
 
@@ -150,10 +150,10 @@ Now that the basic foundational information about GFX has been covered, the tuto
 - [gfx\stats\types_light.png](https://github.com/Nayru62/Nayru62-Pokecrystal-Tutorials/blob/main/tutorials/Rangi%20TypeCatStatus%20Tiles%20GFX%20Tutorial/gfx/stats/types_light.png)
 - [gfx\battle\types.png](https://github.com/Nayru62/Nayru62-Pokecrystal-Tutorials/blob/main/tutorials/Rangi%20TypeCatStatus%20Tiles%20GFX%20Tutorial/gfx/battle/types.png)
 - [gfx\battle\categories.png](https://github.com/Nayru62/Nayru62-Pokecrystal-Tutorials/blob/main/tutorials/Rangi%20TypeCatStatus%20Tiles%20GFX%20Tutorial/gfx/battle/categories.png)
-- [gfx\battle\status.png](https://github.com/Nayru62/Nayru62-Pokecrystal-Tutorials/blob/main/tutorials/Rangi%20TypeCatStatus%20Tiles%20GFX%20Tutorial/gfx/battle/status.png)
-- [gfx\battle\status-enemy.png](https://github.com/Nayru62/Nayru62-Pokecrystal-Tutorials/blob/main/tutorials/Rangi%20TypeCatStatus%20Tiles%20GFX%20Tutorial/gfx/battle/status-enemy.png)
+- [gfx\battle\status.png](https://user-images.githubusercontent.com/110363717/243224986-33ee4257-60af-4ded-b169-448a34d3046b.png)
+- [gfx\battle\status-enemy.png](https://user-images.githubusercontent.com/110363717/243224945-f2dec812-5439-4ac0-808a-d060f765b12e.png)
 - Replace [gfx\stats\stats_tiles.png](https://github.com/Nayru62/Nayru62-Pokecrystal-Tutorials/blob/main/tutorials/Rangi%20TypeCatStatus%20Tiles%20GFX%20Tutorial/gfx/stats/stats_tiles.png)
-- Replace [gfx\fonts\font.png](https://github.com/Nayru62/Nayru62-Pokecrystal-Tutorials/blob/main/tutorials/Rangi%20TypeCatStatus%20Tiles%20GFX%20Tutorial/gfx/fonts/font.png) and also ```gfx\fonts\english.asm```. 
+- Replace [gfx\fonts\font.png](https://user-images.githubusercontent.com/110363717/243225084-13d7f4b0-94b8-4006-82e8-5a693022fda2.png) and also ```gfx\fonts\english.asm```. 
 	- They are identical files in English versions of the game. NOTE: If a different language or font PNG file is being used, just add the Percent Tile (%) added in this PNG, and put it in the same spot in the correct font PNG file and it should be loaded normally. The percent symbol is not in the Vanilla game for some reason, and it's going to be used when displaying chance-related data like Move Accuracy and Move Effect Chance. If you want matching files for Overworld and Inverted Fonts with the Percent Symbol.
 
 - Edit ```charmap.asm``` (it's in the root directory) so that the new % symbol can be referred to with "<%>" and in strings:
@@ -361,11 +361,12 @@ INCLUDE "gfx/stats/party_menu_bg_mobile.pal"
 
 - Add the ```GetMonTypeIndex``` function at the end of ```engine\pokemon\mon_stats.asm```:
 
-Types are represented by numbers, 0 being Normal, 1 being Fighting, etc. But the numbers of the Types do not follow this scheme after the "Physical" Types. Then, there are several unused Types in between the "Physical" Types and the "Special" Types. In the PNG files for the Types, and palette files for the Types, there are not any gaps for the unused Types. That would be wasteful. So, to refer to the right index of these files, this function is used to make sure the Index is correct for the "Special" Types.
+Types are represented by numbers, 0 being Normal, 1 being Fighting, etc. But the numbers of the Types do not follow this scheme after the "Physical" Types. Then, there are several unused Types inbetween the "Physical" Types and the "Special" Types. In the PNG files for the Types, and palette files for the Types, there are not any gaps for the unused Types. That would be wasteful. So, to refer to the right index of these files, this function is used to make sure the Index is correct for the "Special" Types.
 ``` 
 GetMonTypeIndex:
 	; type in c, because farcall clobbers a
 	ld a, c
+	and TYPE_MASK ; Phys/Spec Split only
 	; Skip Bird
 	cp BIRD
 	jr c, .done
@@ -377,8 +378,6 @@ GetMonTypeIndex:
 	ld c, a
 	ret
 ```
-
-NOTE: If you've implemented [Physical/Special Split](https://github.com/pret/pokecrystal/wiki/Physical-Special-split) then go [HERE](#compat1) to make the very small edit needed to ensure compatability.
 
 ## 5. Pokedex <a name="step5"></a>
 
@@ -1017,15 +1016,15 @@ Done with the Party Menu! Take a rest and compile and test your code. Regardless
 ![partymenu_palettes](https://user-images.githubusercontent.com/110363717/243028478-1f883c78-ec6c-48b7-a6b0-627111a6c246.png)
 ![partymenu_tiles](https://user-images.githubusercontent.com/110363717/243028479-b2109ada-26c3-4d3b-b734-e204e0607a5a.png)
 
-## 7. Move Mangement Menu <a name="step7"></a>
+## 7. Move Mangement Menu (Phys/Spec Split) <a name="step7"></a>
 
 This is the menu that comes up when "MOVE" is selected in the Party Menu. It provides the ability to swap the order of the Pokemon's moves, and also examine the in-game summary of the move, as well as basic information of the move.
 
 This section will replace the Type Text with the new Custom Type GFX, along with new Move Category GFX (Physical, Special, or Status), as well as add new useful information to be shown and tie together the Move Selection Screen as a the useful tool that it was intended to be.
 
-### 7.1 Move Mangement Menu: Set-Up <a name="step7sub1"></a>
+### 7.1 Move Mangement Menu: Set-Up (Phys/Spec Split) <a name="step7sub1"></a>
 
-NOTE: The code will differ slightly depending on if Phys/Spec split has been implemented. Cick HERE to see the changes needed after this, or else the code will NOT compile.
+NOTE: The code will differ slightly depending on if Phys/Spec split has been implemented.
 
 - Open ```engine\gfx\color.asm``` and add a new function, ```LoadCategoryAndTypePals```:
 ```
@@ -1101,31 +1100,30 @@ Adjust_percent:
 	ret
 ```
 
-- Edit ```MoveScreenLoop``` also in ```engine\pokemon\mon_menu.asm```:
+- Edit ```PlaceMoveData``` also in ```engine\pokemon\mon_menu.asm```:
 
-This ensures the screen is being erased properly to avoid visual artefacts when switching the moves around.
+This shifts where the Move's Base Power number is printed in the text box, to the left 10 Squares.
 ```diff
 	...
-.moving_move
-	ld a, " "
-	hlcoord 1, 11
--	ld bc, 5
-+	ld bc, 8 ; erasing 8 tiles instead of 5
-	call ByteFill
-	hlcoord 1, 12
-	lb bc, 5, SCREEN_WIDTH - 2	
+	call AddNTimes
+	ld a, BANK(Moves)
+	call GetFarByte
+-	hlcoord 16, 12
++	hlcoord 6, 12
+	cp 2
+	jr c, .no_power
+	ld [wTextDecimalByte], a
+	ld de, wTextDecimalByte
+	lb bc, 1, 3
+	call PrintNum
+; jump to printint Move Description
+	jr .description
 	...
 ```
 
-- Below the end of ```PlaceMoveData```, edit and add the strings that will be used in the move info box, starting with ```String_MoveAtk:``` in ```engine\pokemon\mon_menu.asm```:
+- Edit and add the strings that will be used in the move info box, starting with ```String_MoveAtk:``` in ```engine\pokemon\mon_menu.asm```:
 ```diff
 	...
-String_MoveType_Top:
--	db "┌─────┐@"
-+	db "┌────────┐@"
-String_MoveType_Bottom:
--	db "│TYPE/└@"
-+	db "│        └@"
 String_MoveAtk:
 -	db "ATK/@"
 +	db "BP /@"
@@ -1152,11 +1150,11 @@ The left arrow Tile is no longer being loaded since the space in VRAM is now bei
 PlaceMoveScreenRightArrow:
 	...
 ```
-### 7.2 Move Mangement Menu: Main Code <a name="step7sub2"></a>
+### 7.2 Move Mangement Menu: Main Code (Phys/Spec Split) <a name="step7sub2"></a>
 
 - Still in ```engine\pokemon\mon_menu.asm```, edit ```PlaceMoveData```:
 
-NOTE: The code will differ slightly depending on if Phys/Spec split has been implemented. Click HERE for changes that need to be implemented after this section in order for the code to compile.
+NOTE: The code will differ slightly depending on if Phys/Spec split has been implemented.
 
 ```diff
 PlaceMoveData:
@@ -1174,50 +1172,25 @@ PlaceMoveData:
 +	hlcoord 2, 12
 +	ld de, String_MoveAtk ; string for "BP"
 	call PlaceString
-+
+
 +; Place Move Cateogry
 	ld a, [wCurSpecies]
--	ld b, a
--	hlcoord 2, 12
--	predef PrintMoveType
 +	dec a
 +	ld hl, Moves + MOVE_TYPE
 +	ld bc, MOVE_LENGTH
 +	call AddNTimes
 +	ld a, BANK(Moves)
 +	call GetFarByte
-+	push af ; raw Move Type+category Byte
-+
-+; determine Move's Category
-+	; in Vanilla, need to check Move Power first to see if Status Move
-+	; then determine Phys/Spec based on Type if attacking move
-	ld a, [wCurSpecies]
-	dec a
-	ld hl, Moves + MOVE_POWER
-        ....
-	call AddNTimes
-	ld a, BANK(Moves)
-	call GetFarByte
--	hlcoord 16, 12
-	cp 2
--	jr c, .no_power
-+	jr c, .statusmove ; means it's a status move
-+	jr nz, .nonstatusmove
-+.statusmove
-+	ld a, 2 ; Status Move category index
-+	jr .getcategoryGFX
-+.nonstatusmove
-+	pop af ; raw Move Type+category Byte
-+	push af ; raw Move Type+category Byte
-+	cp SPECIAL
-+	jr c, .phys
-+	ld a, 1 ; category index for Special
-+	jr .getcategoryGFX
-+.phys
-+	xor a
-+	; fallthrough
-+.getcategoryGFX
-+	; 'a' contains Category index: 0 for Phys, 1 for Spec, 2 for Status
++	push af ; raw Move Type+category Byte, unmasked
++	and ~TYPE_MASK ; Specific to Phys/Spec split
++	swap a ; Specific to Phys/Spec split
++	srl a  ; Specific to Phys/Spec split
++	srl a  ; Specific to Phys/Spec split
++	dec a  ; Specific to Phys/Spec split
+-	ld b, a
+-	farcall GetMoveCategoryName
+-	hlcoord 1, 11
+-	ld de, wStringBuffer1
 +	ld hl, CategoryIconGFX ; ptr to Category GFX loaded from PNG(2bpp)
 +	ld bc, 2 tiles
 +	call AddNTimes
@@ -1231,7 +1204,8 @@ PlaceMoveData:
 +	ld [hli], a
 +	ld [hl], $5a ; category icon tile 2
 +; Place Move Type
-+	pop af ; raw Move Type+category Byte
++	pop af ; raw Move Type+category Byte, unmasked
++	and TYPE_MASK ; Phys/Spec Split specific
 +	ld c, a
 +	farcall GetMonTypeIndex
 +	ld a, c
@@ -1256,13 +1230,18 @@ PlaceMoveData:
 +
 +; Place Move Accuracy
 +	hlcoord 10, 12
-+	ld de, String_MoveAcc ; string for "ACC"	
-+	call PlaceString
++	ld de, String_MoveAcc ; string for "ACC"
+	call PlaceString
 +	hlcoord 18, 12
 +	ld [hl], "<%>"
 +
 +	; getting the actual Move's accuracy
-+	ld a, [wCurSpecies]	
+	ld a, [wCurSpecies]
+-	ld b, a
+-	hlcoord 1, 12
+-	ld [hl], "/"
+-	inc hl
+-	predef PrintMoveType
 +	dec a
 +	ld hl, Moves + MOVE_ACC
 +	ld bc, MOVE_LENGTH
@@ -1271,12 +1250,10 @@ PlaceMoveData:
 +	call GetFarByte
 +	call Adjust_percent ; outputs accuracy in decimal instead of hex to print appropiatley
 +	hlcoord 15, 12
-	ld [wTextDecimalByte], a
-	ld de, wTextDecimalByte
--	lb bc, 1, 3
++	ld [wTextDecimalByte], a
++	ld de, wTextDecimalByte
 +	lb bc, 1, 3 ; number of bytes of num being printed in 'b', max digits in 'c'
-	call PrintNum
--	jr .description
++	call PrintNum
 +; Place Move Effect Chance
 +; repeat steps but for Move's effect chance
 +	ld a, [wCurSpecies]
@@ -1304,35 +1281,36 @@ PlaceMoveData:
 +.no_efct_chance
 +
 +; Print BP Num
-+	ld a, [wCurSpecies]
-+	dec a
-+	ld hl, Moves + MOVE_POWER
-+	ld bc, MOVE_LENGTH
-+	call AddNTimes
-+	ld a, BANK(Moves)
-+	call GetFarByte
-+	hlcoord 6, 12
-+	cp 2
+	ld a, [wCurSpecies]
+	dec a
+	ld hl, Moves + MOVE_POWER
+	ld bc, MOVE_LENGTH
+	call AddNTimes
+	ld a, BANK(Moves)
+	call GetFarByte
+	hlcoord 6, 12
+	cp 2
+-	jr c, .no_power
 +	jr c, .no_power ; means it's a status move
-+	ld [wTextDecimalByte], a
-+	ld de, wTextDecimalByte
+	ld [wTextDecimalByte], a
+	ld de, wTextDecimalByte
+-	lb bc, 1, 3
 +	lb bc, 1, 3 ; number of bytes of num being printed in 'b', max digits in 'c'
-+	call PrintNum
+	call PrintNum
 +; Print Move Description
+-	jr .description
 +	jr .description ; printed BP, don't overwrite with "---", jump to print description
-
 .no_power
 -	ld de, String_MoveNoPower
 +	ld de, String_MoveNoPower ; string for "---"
 	call PlaceString
-
 .description
 	hlcoord 1, 14
 	predef PrintMoveDescription
--	ld a, $1
 +
 +	ld b, SCGB_MOVE_LIST
 +	call GetSGBLayout ; reload proper palettes for new Move Type and Category, and apply
+-	ld a, $1
 +	ld a, $1 ; done editing the screen
 	ldh [hBGMapMode], a
 	ret
@@ -1342,7 +1320,7 @@ PlaceMoveData:
 
 - The CGB Layout will have its own code that determines the Move's Type and Category, so nothing needs to be explicitly passed to it which is nice and convenient.
 
-### 7.3 Move Mangement Menu: CGB Layout <a name="step7sub3"></a>
+### 7.3 Move Mangement Menu: CGB Layout (Phys/Spec Split) <a name="step7sub3"></a>
 
 - Open ```engine\gfx\cgb_layouts.asm``` and edit ```_CGB_MoveList```:
 
@@ -1364,40 +1342,18 @@ _CGB_MoveList:
 	call LoadPalette_White_Col1_Col2_Black
 	call WipeAttrmap
 
-+; determine Move's Category
-+	; in Vanilla, need to check Move Power first to see if Status Move
-+	; then determine Phys/Spec based on Type if attacking move
-+	ld a, [wCurSpecies]
-+	dec a
-+	ld hl, Moves + MOVE_POWER
-+	ld bc, MOVE_LENGTH
-+	call AddNTimes
-+	ld a, BANK(Moves)
-+	call GetFarByte
-+	cp 2
-+	jr c, .no_power ; means it's a status move
-+	jr nz, .nonstatusmove
-+.no_power
-+	ld a, 2 ; Status Move category index
-+	jr .getcategoryGFX
-+.nonstatusmove
 +	ld hl, Moves + MOVE_TYPE
 +	ld a, [wCurSpecies]
 +	dec a
 +	ld bc, MOVE_LENGTH
 +	call AddNTimes
 +	ld a, BANK(Moves)
-+	call GetFarByte	; Move's Type
-+	cp SPECIAL
-+	jr c, .phys
-+	ld a, 1 ; category index for Special
-+	jr .getcategoryGFX
-+.phys
-+	xor a
-+	; fallthrough
-+.getcategoryGFX
-+	; 'a' contains Category index: 0 for Phys, 1 for Spec, 2 for Status
-+
++	call GetFarByte
++	and ~TYPE_MASK ; Specific to Phys/Spec split
++	swap a ; Specific to Phys/Spec split
++	srl a  ; Specific to Phys/Spec split
++	srl a  ; Specific to Phys/Spec split
++	dec a  ; Specific to Phys/Spec split
 +	add a ; double the index
 +	add a ; quadrouple the index
 +	; since entries of CategoryIconPals are 4 bytes (2 colors, 2 bytes each) instead of normal 2 bytes (1 color) 
@@ -1416,6 +1372,7 @@ _CGB_MoveList:
 +	call AddNTimes
 +	ld a, BANK(Moves)
 +	call GetFarByte
++	and TYPE_MASK
 +	ld c, a ; farcall will clobber a for the bank
 +	farcall GetMonTypeIndex
 +	ld a, c
@@ -1461,13 +1418,11 @@ _CGB_MoveList:
 
 Congratulations, the Move List edits are done! Compile the code and ensure everything looks and plays correctly before moving on.
 
-NOTE: If you've implemented [Physical/Special Split](https://github.com/pret/pokecrystal/wiki/Physical-Special-split) go [HERE](#compatmovemenu) to implement the needed edits to be compatible.
-
 ## 8. Stats Screen <a name="step8"></a>
 
 ### 8.1 Stats Screen: Preparation <a name="step8sub1"></a>
 
-In the beginning of the tutorial, a new png for ```gfx\stats\stats_tiles.png``` was downloaded. It contains a new setup for the Stats Screen Page Indicator Boxes that will allow the Palettes dedicated to the last 1 or 2 colored pages (depending on if [4th Stats Page](https://github.com/pret/pokecrystal/wiki/Add-a-fourth-stats-page) was implemented or not, this part doesn't bear on this tutorial either way) so that those Palettes will be free to be used for the Type and Status Icon Palettes. If you have a [4th Stats page](https://github.com/pret/pokecrystal/wiki/Add-a-fourth-stats-page), there will be a compatability section at the end with the needed changes HERE.
+In the beginning of the tutorial, a new png for ```gfx\stats\stats_tiles.png``` was downloaded. It contains a new setup for the Stats Screen Page Indicator Boxes that will allow the Palettes dedicated to the last 1 or 2 colored pages (depending on if 4th Stats Page was implemented or not, doesn't bear on this tutorial either way) so that those Palettes will be free to be used for the Type and Status Icon Palettes.
 
 - Open ```engine\gfx\load_font.asm``` and edit ```StatsScreen_LoadFont``` and ```LoadStatsScreenPageTilesGFX```:
 ```diff
@@ -1485,10 +1440,6 @@ LoadStatsScreenPageTilesGFX:
 -	lb bc, BANK(StatsScreenPageTilesGFX), 17 ; loads 17 Tiles
 +	lb bc, BANK(StatsScreenPageTilesGFX), 27 ; Loading More Tiles than in Vanilla
 	call Get2bppViaHDMA
-+	ld de, StatsScreenPageTilesGFX + 27 tiles ; Pokerus Tiles
-+	ld hl, vTiles2 tile $63
-+	lb bc, BANK(StatsScreenPageTilesGFX), 3 ; Loading the 3 pokerus tiles
-+	call Get2bppViaHDMA
 	ret
 	...
 ```
@@ -1598,17 +1549,6 @@ In order to save space in VRAM, the code responsible for displaying the EXP bar 
 +	add b
 	jr .skip
 	...
-```
-
-- Edit ```gfx\battle\exp_bar.pal```:
-
-This is adding the new Pokerun Tiles purple color.
-```diff
-; blue
--	RGB 30, 26, 15
-+;	RGB 30, 26, 15
-+	RGB 15, 00, 13
-	RGB 04, 17, 31
 ```
 
 - Edit ```gfx\stats\pages.pal```:
@@ -1878,8 +1818,7 @@ These edits will be taking place within ```engine\pokemon\stats_screen.asm```
 	jr z, .NotImmuneToPkrs
 -	hlcoord 8, 8
 +	hlcoord 19, 1
--	ld [hl], "." ; Pokérus immunity dot
-+	ld [hl], $35 ;"." ; Custom Pokérus immunity dot
+	ld [hl], "." ; Pokérus immunity dot
 .NotImmuneToPkrs:
 	ld a, [wMonType]
 	cp BOXMON
@@ -1916,16 +1855,9 @@ These edits will be taking place within ```engine\pokemon\stats_screen.asm```
 +	
 +	jr .done_status
 .HasPokerus:
--	ld de, .PkrsStr
--	hlcoord 1, 13
--	call PlaceString
-+	hlcoord 6, 13
-+	ld a, $63
-+	ld [hli], a
-+	inc a
-+	ld [hli], a
-+	inc a
-+	ld [hl], a
+	ld de, .PkrsStr
+	hlcoord 1, 13
+	call PlaceString
 -	jr .done_status
 +	jr .NotImmuneToPkrs
 .StatusOK:
@@ -2039,6 +1971,8 @@ The Pink and Blue pages will be using Light Gray version of the boxes (via ```.l
 
 Green (and Orange Page if you implemented it) will be using ```.load_highlighted_square```.
 
+#### 8.4.1 Stats Screen: Fixing Page indicator boxes (Vanilla, no 4th Stats Page) <a name="step8sub4alt1"></a>
+
 ```diff
 StatsScreen_LoadPageIndicators:
 	hlcoord 13, 5
@@ -2072,6 +2006,47 @@ StatsScreen_LoadPageIndicators:
 .load_square
 	...
 ```
+
+#### 8.4.2 Stats Screen: Fixing Page indicator boxes (Implemented 4th Stats Page) <a name="step8sub4alt2"></a>
+```diff
+StatsScreen_LoadPageIndicators:
++	hlcoord 11, 5
++	ld a, $42 ; " " " "
++	call .load_square
+	hlcoord 13, 5
+	ld a, $36 ; first of 4 small square tiles
+	call .load_square
+	hlcoord 15, 5
+-	ld a, $36 ; " " " "
++	ld a, $42 ; " " " "
+	call .load_square
+	hlcoord 17, 5
+	ld a, $36 ; " " " "
+	call .load_square
+	ld a, c
++	cp PINK_PAGE
++	hlcoord 11, 5
++	jr z, .load_highlighted_square_alt
+	cp GREEN_PAGE
++	hlcoord 13, 5
++	jr z, .load_highlighted_square
++	cp BLUE_PAGE
++	hlcoord 15, 5
++	jr z, .load_highlighted_square_alt
++	; must be ORANGE_PAGE
++	hlcoord 17, 5
++.load_highlighted_square
+	ld a, $3a ; first of 4 large square tiles
+-	hlcoord 13, 5 ; PINK_PAGE (< GREEN_PAGE)
+-	jr c, .load_square
+-	hlcoord 15, 5 ; GREEN_PAGE (= GREEN_PAGE)
+-	jr z, .load_square
+-	hlcoord 17, 5 ; BLUE_PAGE (> GREEN_PAGE)
+.load_square
+	...
+```
+
+The only difference between the 4th Stats Page implementation and the vanilla is where the first Page indicator Box is printed (the pink page box indicator). If adding a 4th stats page was implemented, the indicator box for the Pink page will be at coordinate 11, 5, instead of 13, 5 like it is in Vanilla. So it's a very simple difference after also switching which Gray version will be loaded at which coordinate. The pink page will always be using the "alt" boxes, so instead of vanilla starting with Tile $42 at Coordinate 13, 5, it will be starting with Tile $42 at Coordinate 11, 5, and Green page (Tile $36) will be using coordinate 13, 5, vanilla would be 15, 5 for Green (Tile $36). Same for Blue page.
 
 ### 8.5 Stats Screen: CGB Layout <a name="step8sub5"></a>
 
@@ -2150,7 +2125,8 @@ This is what the VRAM viewer Palettes tab will look like once everything is fini
 	call ByteFill
 
 +; page indicator boxes
-	hlcoord 13, 5, wAttrmap
+-	hlcoord 13, 5, wAttrmap
++	hlcoord 13, 5, wAttrmap ; If 4th Stats Page implemented use this instead -> hlcoord 11, 5, wAttrmap
 -	lb bc, 2, 2
 +	lb bc, 2, 4 ; 2 Tiles in HEIGHT, 4 Tiles in WIDTH
 -	ld a, $3 ; pink page palette
@@ -2162,9 +2138,11 @@ This is what the VRAM viewer Palettes tab will look like once everything is fini
 -	ld a, $3 ; green page palette
 -	call FillBoxCGB
 
-	hlcoord 17, 5, wAttrmap
+-	hlcoord 17, 5, wAttrmap
++	hlcoord 17, 5, wAttrmap ; If 4th Stats Page implemented use this instead -> hlcoord 15, 5, wAttrmap
 -	lb bc, 2, 2
 +	lb bc, 2, 2 ; 2 Tiles in HEIGHT, 2 Tiles in WIDTH 
++	; If 4th Stats Page implemented use this instead -> lb bc, 2, 4 ; 2 Tiles in HEIGHT, 4 Tiles in WIDTH
 -	ld a, $5 ; blue page palette
 +	ld a, $4 ; blue & orange box palette
 	call FillBoxCGB
@@ -2180,18 +2158,6 @@ This is what the VRAM viewer Palettes tab will look like once everything is fini
 +	lb bc, 2, 4 ; 2 Tiles in HEIGHT, 4 Tiles in WIDTH 
 +	ld a, $7 ; mon base type light/dark pals
 +	call FillBoxCGB
-+
-+; Pokerus status Tiles
-+	hlcoord 6, 13, wAttrmap
-+	ld bc, 3 ; 1 Tile in HEIGHT, 3 Tiles in WIDTH 
-+	ld a, $2 ; pokerus and EXP pal
-+	call ByteFill
-+
-+; immune to Pokerus status mark
-+	hlcoord 19, 1, wAttrmap
-+	ld bc, 1 ; 1 Tile in HEIGHT, 1 Tile in WIDTH 
-+	ld a, $4 ; orange
-+	call ByteFill
 +	
 	call ApplyAttrmap
 	...
@@ -2232,9 +2198,8 @@ _CGB_FinishBattleScreenLayout:
 ```
 
 Done with the complex Stats Screen Page! Congratulations! Compile and Test!
-Don't forget, if you've implemented the [4th Stats Screen Page](https://github.com/pret/pokecrystal/wiki/Add-a-fourth-stats-page), implement the compatability edits [HERE](#compat2) otherwise the boxes on the Stats screen will be messed up.
 
-## 9. Battle Move Info Box <a name="step9"></a>
+## 9. Battle Move Info Box (Phys/Spec Split) <a name="step9"></a>
 
 The edits in this section won't be as crazy as the Stats Screen, and by this point, you're a pro at this. Nothing being done in this section will be out of left field.
 
@@ -2244,12 +2209,12 @@ This is our goal:
 
 The second goal is for the Status Condition Tiles to be loaded and used for both the Player Pokemon and the enemy. This includes GFX Tiles for Toxic, to distinguish it from normal Poison!
 
-### 9.1 Battle: Preparation in engine\battle\ <a name="step9sub1"></a>
+### 9.1 Battle: Preparation (Phys/Spec Split) in engine\battle\ <a name="step9sub1"></a>
 
 - Add predef entries in ```data\predef_pointers.asm``` for new functions that will be added in this section:
 ```diff
 	...
-	add_predef GetStatusConditionIndex
+	add_predef GetMonTypeIndex
 +	add_predef Player_LoadNonFaintStatus
 +	add_predef Enemy_LoadNonFaintStatus
 	dbw -1, DummyEndPredef ; pointless
@@ -2454,7 +2419,7 @@ Payclose attention to the functions being edited in this particular file, many f
 
 These edits ensure that the Status Tiles and colors are updated in sync with the battle effects of moves.
 
-### 9.2 Battle: Preparation in engine\gfx\colors.asm <a name="step9sub2"></a>
+### 9.2 Battle: Preparation (Phys/Spec Split) in engine\gfx\colors.asm <a name="step9sub2"></a>
 
 First, a new function that will load the Move's Type and Category colors just like the code from Move List menu.
 
@@ -2465,25 +2430,12 @@ This function is necessary because it pulls the data from ```wPlayerMoveStruct``
 NOTE: It's very important that this function is positioned right above ```LoadCategoryAndTypePals``` because it will fallthrough into ```LoadCategoryAndTypePals``` and continue there normally.
 ```diff
 +LoadBattleCategoryAndTypePals:
-+; determine Move's Category
-+	; in Vanilla, need to check Move Power first to see if Status Move
-+	; then determine Phys/Spec based on Type if attacking move
-+	ld a, [wPlayerMoveStruct + MOVE_POWER]
-+	and a
-+	jr nz, .nonstatusmove
-+	ld a, 2 ; Status Move
-+	jr .getcategoryGFX
-+.nonstatusmove
-+       ld a, [wPlayerMoveStruct + MOVE_TYPE]
-+	cp SPECIAL
-+	jr c, .phys
-+	ld a, 1 ; category index for Special
-+	jr .getcategoryGFX
-+.phys
-+	xor a
-+	; fallthrough
-+.getcategoryGFX
-+	; 'a' contains Category index: 0 for Phys, 1 for Spec, 2 for Status
++	ld a, [wPlayerMoveStruct + MOVE_TYPE]
++	and ~TYPE_MASK ; Phys/Spec split only
++	swap a ; Phys/Spec split only
++	srl a ; Phys/Spec split only
++	srl a ; Phys/Spec split only
++	dec a ; Phys/Spec split only
 +	ld b, a ; Move Category Index
 +	ld a, [wPlayerMoveStruct + MOVE_TYPE]
 +	ld c, a ; farcall will clobber a for the bank
@@ -2742,7 +2694,7 @@ The result is actually a much simpler function. The Pokemon level is now printed
 .skip_level
 	...
 ```
-### 9.5 Battle: Main Code for MoveInfoBox in engine\battle\core.asm <a name="step9sub5"></a>
+### 9.5 Battle: Main Code for MoveInfoBox (Phys/Spec Split) in engine\battle\core.asm <a name="step9sub5"></a>
 
 As the title of this section states, the edits will all take place in ```engine\battle\core.asm```. Several small edits will be contributing to handling fixing the GFX of the pokemon backsprite after closing the MoveInfoBox. The Pokemon's color palettes will need to be reapplied too. Re-application of the CGB Layout is going to be done at multiple different points.
 
@@ -2872,16 +2824,18 @@ Next, are more changes inside ```MoveInfoBox```, where the Tiles will be placed.
 	...
 	call .PrintPP
 
--	hlcoord 1, 9
--	ld de, .Type
--	call PlaceString
-+	farcall UpdateMoveData
+	farcall UpdateMoveData
+-	ld a, [wPlayerMoveStruct + MOVE_ANIM]
+-	ld b, a
+-	farcall GetMoveCategoryName
 +	farcall LoadBattleCategoryAndTypePals
 +	call SetPalettes
 
--	hlcoord 7, 11
--	ld [hl], "/"
+-	hlcoord 1, 9
+-	ld de, wStringBuffer1
+-	call PlaceString
 +	ld a, [wPlayerMoveStruct + MOVE_TYPE]
++	and TYPE_MASK
 +	ld c, a ; farcall will clobber a for the bank
 +	farcall GetMonTypeIndex
 +	ld a, c ; Type Index
@@ -2901,25 +2855,16 @@ Next, are more changes inside ```MoveInfoBox```, where the Tiles will be placed.
 +	ld [hl], $57
 +	inc hl
 +	ld [hl], $58
-+; determine Move's Category
-+	; in Vanilla, need to check Move Power first to see if Status Move
-+	; then determine Phys/Spec based on Type if attacking move
-+	ld a, [wPlayerMoveStruct + MOVE_POWER]
-+	and a
-+	jr nz, .nonstatusmove
-+	ld a, 2 ; Status Move
-+	jr .getcategoryGFX
-+.nonstatusmove
+
+-	ld h, b
+-	ld l, c
+-	ld [hl], "/"
 +	ld a, [wPlayerMoveStruct + MOVE_TYPE]
-+	cp SPECIAL
-+	jr c, .phys
-+	ld a, 1 ; category index for Special
-+	jr .getcategoryGFX
-+.phys
-+	xor a
-+	; fallthrough
-+.getcategoryGFX
-+	; 'a' contains Category index: 0 for Phys, 1 for Spec, 2 for Status
++	and ~TYPE_MASK
++	swap a
++	srl a
++	srl a
++	dec a
 +	ld hl, CategoryIconGFX
 +	ld bc, 2 tiles ; Move Category is 2 Tiles wide 
 +	call AddNTimes
@@ -2933,7 +2878,6 @@ Next, are more changes inside ```MoveInfoBox```, where the Tiles will be placed.
 +	inc hl
 +	ld [hl], $5a
 
--       callfar UpdateMoveData
 -	ld a, [wPlayerMoveStruct + MOVE_ANIM]
 -	ld b, a
 -	hlcoord 2, 10
@@ -2942,7 +2886,7 @@ Next, are more changes inside ```MoveInfoBox```, where the Tiles will be placed.
 +	ld de, .power_string ; "BP"
 +	hlcoord 1, 8
 +	call PlaceString
-
++
 +	hlcoord 4, 8
 +	ld a, [wPlayerMoveStruct + MOVE_POWER]
 +	and a
@@ -2991,7 +2935,7 @@ Next, are more changes inside ```MoveInfoBox```, where the Tiles will be placed.
 	ret
 ```
 
-### 9.6 Battle: CGB Layout <a name="step9sub6"></a>
+### 9.6 Battle: CGB Layout (Phys/Spec Split) <a name="step9sub6"></a>
 
 The edits in this section aren't too bad.
 
@@ -3062,9 +3006,7 @@ The edits in this section aren't too bad.
 	...
 ```
 
-DONE!!!!! NOTE: If you've implemented [Physical/Special Split](https://github.com/pret/pokecrystal/wiki/Physical-Special-split) go [HERE](#compatbattle) and apply those Battle-specific compatability code changes.
-
-## 10. Conclusion <a name="step10"></a>
+## 10. Conclusion: Clean-up <a name="step10"></a>
 
 - Delete their predef entries in ```data\predef_pointers.asm```:
 ```diff
@@ -3153,279 +3095,7 @@ DONE!!!!! NOTE: If you've implemented [Physical/Special Split](https://github.co
 ## 11. Results <a name="step11"></a>
 Congratulations! Here is the results:
 
-![battle_sleep_example1_phys_fly](https://github.com/Nayru62/Nayru62-Pokecrystal-Tutorials/assets/110363717/8e468519-b649-48bb-85f8-d9fa6125b495)
-
-
 ## 12. Follow On Suggestions <a name="step12"></a>
-- TODO: Link to Colored Gender and Shiny Icons in Battle and StatsScreen
-- TODO: Link to Blue Page shows EVs/StatEXP breakdown
-- TODO: Link to Showing Happiness, DVs, & Hidden Power details in Unown Font on 4th Stats Page
-- TODO: Link to [Polished Crystal's](https://github.com/Rangi42/polishedcrystal/tree/v2.2.0) Ball Icons in Stats Screen
-
-## Compatability code for Physical/Special Split  <a name="compat1"></a>
-
-- Edit ```GetMonTypeIndex``` in ```engine\pokemon\mon_stats.asm```:
-```diff
-GetMonTypeIndex:
-	; type in c, because farcall clobbers a
-	ld a, c
-+	and TYPE_MASK ; Phys/Spec Split only
-	; Skip Bird
-	cp BIRD
-	jr c, .done
-        ....
-```
-
-Note: Be sure to do these edits in order along with the tutorial (Pokedex -> Party Menu -> Move Menu -> Stats Screen -> Battle) if you're compiling after each section like you should be doing. 
-
-### Move Management Menu: Compatability code for Physical/Special Split  <a name="compatmovemenu"></a>
-
-- Edit ```_CGB_MoveList``` in ```engine\gfx\cgb_layouts.asm```:
-```diff
-        ...
- 	call LoadPalette_White_Col1_Col2_Black
-	call WipeAttrmap
-
-; determine Move's Category
--	; in Vanilla, need to check Move Power first to see if Status Move
--	; then determine Phys/Spec based on Type if attacking move
--	ld a, [wCurSpecies]
--	dec a
--	ld hl, Moves + MOVE_POWER
--	ld bc, MOVE_LENGTH
--	call AddNTimes
--	ld a, BANK(Moves)
--	call GetFarByte
--	cp 2
--	jr c, .no_power ; means it's a status move
--	jr nz, .nonstatusmove
--.no_power
--	ld a, 2 ; Status Move category index
--	jr .getcategoryGFX
--.nonstatusmove
-	ld a, [wCurSpecies]
-	dec a
-	ld hl, Moves + MOVE_TYPE
-	ld bc, MOVE_LENGTH
-	call AddNTimes
-	ld a, BANK(Moves)
-	call GetFarByte
-+	and ~TYPE_MASK ; Specific to Phys/Spec split
-+	swap a ; Specific to Phys/Spec split
-+	srl a  ; Specific to Phys/Spec split
-+	srl a  ; Specific to Phys/Spec split
-+	dec a  ; Specific to Phys/Spec split
--	
--	cp SPECIAL
--	jr c, .phys
--	ld a, 1 ; category index for Special
--	jr .getcategoryGFX
--.phys
--	xor a
--	; fallthrough
--.getcategoryGFX
-	; 'a' contains Category index: 0 for Phys, 1 for Spec, 2 for Status
-
-	add a ; double the index
-	add a ; quadrouple the index
-	; since entries of CategoryIconPals are 4 bytes (2 colors, 2 bytes each) instead of normal 2 bytes (1 color) 
-        ...
-```
-
-- Edit ```PlaceMoveData``` in ```engine\pokemon\mon_menu.asm```:
-```diff
-        ....
-	call AddNTimes
-	ld a, BANK(Moves)
-	call GetFarByte
-+	push af ; raw Move Type+category Byte, unmasked
-+	and ~TYPE_MASK ; Specific to Phys/Spec split
-+	swap a ; Specific to Phys/Spec split
-+	srl a  ; Specific to Phys/Spec split
-+	srl a  ; Specific to Phys/Spec split
-+	dec a  ; Specific to Phys/Spec split
--	push af ; raw Move Type+category Byte
--
--; determine Move's Category
--	; in Vanilla, need to check Move Power first to see if Status Move
--	; then determine Phys/Spec based on Type if attacking move
--	ld a, [wCurSpecies]
--	dec a
--	ld hl, Moves + MOVE_POWER
--	ld bc, MOVE_LENGTH
--	call AddNTimes
--	ld a, BANK(Moves)
--	call GetFarByte
--	cp 2
--	jr c, .statusmove ; means it's a status move
--	jr nz, .nonstatusmove
--.statusmove
--	ld a, 2 ; Status Move category index
--	jr .getcategoryGFX
--.nonstatusmove
--	pop af ; raw Move Type+category Byte
--	push af ; raw Move Type+category Byte
--	cp SPECIAL
--	jr c, .phys
--	ld a, 1 ; category index for Special
--	jr .getcategoryGFX
--.phys
--	xor a
--	; fallthrough
--.getcategoryGFX
-	; 'a' contains Category index: 0 for Phys, 1 for Spec, 2 for Status
-	ld hl, CategoryIconGFX ; ptr to Category GFX loaded from PNG(2bpp)
-	ld bc, 2 tiles
-	call AddNTimes 
-        ...
-	ld [hli], a
-	ld [hl], $5a ; category icon tile 2
-; Place Move Type
-+	pop af ; raw Move Type+category Byte, unmasked
--	pop af ; raw Move Type+category Byte
-	ld c, a
-	farcall GetMonTypeIndex
-	ld a, c
-```
-
-### Battle: Compatability code for Physical/Special Split  <a name="compatbattle"></a>
-
-- Edit ```LoadBattleCategoryAndTypePals``` in ```engine\gfx\color.asm```:
-```diff
-LoadBattleCategoryAndTypePals:
-; determine Move's Category
--	; in Vanilla, need to check Move Power first to see if Status Move
--	; then determine Phys/Spec based on Type if attacking move
--	ld a, [wPlayerMoveStruct + MOVE_POWER]
--	and a
--	jr nz, .nonstatusmove
--	ld a, 2 ; Status Move
--	jr .getcategoryGFX
--.nonstatusmove
-	ld a, [wPlayerMoveStruct + MOVE_TYPE]
-+	and ~TYPE_MASK ; Phys/Spec split only, invert of Type Mask aka Category Mask
-+	swap a ; Phys/Spec split only
-+	srl a ; Phys/Spec split only
-+	srl a ; Phys/Spec split only
-+	dec a ; Phys/Spec split only
--	cp SPECIAL
--	jr c, .phys
--	ld a, 1 ; category index for Special
--	jr .getcategoryGFX
--.phys
--	xor a
--	; fallthrough
--.getcategoryGFX
-	; 'a' contains Category index: 0 for Phys, 1 for Spec, 2 for Status
-	ld b, a ; Move Category Index
-	ld a, [wPlayerMoveStruct + MOVE_TYPE]
-```
-
-- Edit ```MoveInfoBox``` in ```engine\battle\core.asm```:
-```diff
-        ....
-	inc hl
-	ld [hl], $58
-
-; determine Move's Category
--	; in Vanilla, need to check Move Power first to see if Status Move
--	; then determine Phys/Spec based on Type if attacking move
--	ld a, [wPlayerMoveStruct + MOVE_POWER]
--	and a
--	jr nz, .nonstatusmove
--	ld a, 2 ; Status Move
--	jr .getcategoryGFX
--.nonstatusmove
-	ld a, [wPlayerMoveStruct + MOVE_TYPE]
-+	and ~TYPE_MASK
-+	swap a
-+	srl a
-+	srl a
-+	dec a
--	cp SPECIAL
--	jr c, .phys
--	ld a, 1 ; category index for Special
--	jr .getcategoryGFX
--.phys
--	xor a
--	; fallthrough
--.getcategoryGFX
-	; 'a' contains Category index: 0 for Phys, 1 for Spec, 2 for Status
-	ld hl, CategoryIconGFX
-	ld bc, 2 tiles ; Move Category is 2 Tiles wide 
-	call AddNTimes
-        ...
-```
-
-## Compatability code for 4th Stats Page <a name="compat2"></a>
-
-Only a few edits needed for [4th Stats Page](https://github.com/pret/pokecrystal/wiki/Add-a-fourth-stats-page) compatability.
-
-- Edit ```_CGB_StatsScreenHPPals``` in ```engine\gfx\cgb_layouts.asm```:
-
-```diff
-        ....
-; page indicator boxes
--	hlcoord 13, 5, wAttrmap
-+	hlcoord 11, 5, wAttrmap ; first of four boxes
-	lb bc, 2, 4 ; 2 Tiles in HEIGHT, 4 Tiles in WIDTH
-	ld a, $3 ; pink & green page palette
-	call FillBoxCGB
-
--	hlcoord 17, 5, wAttrmap
--	lb bc, 2, 2 ; 2 Tiles in HEIGHT, 2 Tiles in WIDTH
-+	hlcoord 15, 5, wAttrmap ; 3rd of four boxes
-+	lb bc, 2, 4 ; 2 Tiles in HEIGHT, 4 Tiles in WIDTH
-	ld a, $4 ; blue & orange box palette
-	call FillBoxCGB
-        ....
-```
-
-- Edit ```StatsScreen_LoadPageIndicators```` in ```engine\pokemon\stats_screen.asm```:
-```diff
-StatsScreen_LoadPageIndicators:
--	hlcoord 13, 5
-+	hlcoord 11, 5
-+	ld a, $42 ; first of 4 small square tiles
-	call .load_square
--	hlcoord 15, 5
-+	hlcoord 13, 5
-	ld a, $36 ; " " " "
-	call .load_square
--	hlcoord 17, 5
-+	hlcoord 15, 5
-	ld a, $42 ; " " " "
-	call .load_square
-+	hlcoord 17, 5
-+	ld a, $36 ; " " " "
-+	call .load_square
-	ld a, c
-	cp PINK_PAGE
--	hlcoord 13, 5
-+	hlcoord 11, 5
-	jr z, .load_highlighted_square_alt
-	cp GREEN_PAGE
--	hlcoord 15, 5
-+	hlcoord 13, 5
-	jr z, .load_highlighted_square
--	; can assume cp BLUE_PAGE will be true, no other choices
--	hlcoord 17, 5
--	jr .load_highlighted_square_alt
-+	cp BLUE_PAGE
-+	hlcoord 15, 5
-+	jr z, .load_highlighted_square_alt
-+	; can assume cp ORANGE_PAGE will be true, no other choices
-+	hlcoord 17, 5
-+       ; fallthough
-.load_highlighted_square
-	ld a, $3a ; first of 4 large square tiles
-.load_square
-	push bc
-	ld [hli], a
-        ...
-```
-
-That's it!
-![Screenshot 2023-05-31 142835](https://github.com/Nayru62/Nayru62-Pokecrystal-Tutorials/assets/110363717/53d7fcd7-5cdd-48a5-83d0-48285f6ca75a)
-
-
+- Changes needed for Physical/Special Split
+- Changes needed for 4th Stats Page
+- Link to Colored Gender and Shiny Icons in Battle and StatsScreen
